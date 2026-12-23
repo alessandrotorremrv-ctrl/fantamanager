@@ -1,0 +1,602 @@
+/** @OnlyCurrentDoc Il gioco legge e scrive solo in questo foglio. */
+/* ===== REGOLE DEL GIOCO ===== */
+var TABELLE = {
+  giocatori: ['id', 'nome', 'codice', 'email', 'ruolo', 'crediti', 'persi', 'stato', 'sale', 'chiave', 'guida', 'secco', 'patti', 'punti'],
+  sessioni: ['id', 'giocatore', 'giorno'],
+  manager: ['id', 'nome', 'incarico', 'foto', 'consenso', 'tipo', 'giocatore'],
+  pronostici: ['id', 'manager', 'domanda', 'chiusura', 'entro', 'caffe', 'stato', 'minimo', 'autore', 'opzioni', 'promemoria', 'massimo'],
+  puntate: ['id', 'pronostico', 'giocatore', 'lato', 'crediti', 'incasso', 'azzardo', 'segui'],
+  caffe: ['id', 'da', 'a', 'pronostico', 'stato', 'giorno', 'quanti'],
+  richieste: ['id', 'giocatore', 'giorno', 'stato', 'crediti'],
+  avvisi: ['id', 'giocatore', 'testo', 'giorno', 'letto', 'tipo']
+};
+var CREDITI_INIZIALI = 500;   // regalo di benvenuto
+var PUNTATA_MINIMA = 50;      // chi propone può alzarla, mai abbassarla
+var MINIMA_COLLEGHI = 10;     // sui colleghi si punta meno...
+var MASSIMA_COLLEGHI = 100;   // ...e mai più di così
+var RICARICA_CREDITI = 300;   // regalo a chi resta a secco...
+var RICARICA_GIORNI = 7;      // ...dopo questi giorni
+var CAFFE_PER_RICARICA = 5;   // caffè all'organizzatore per averli subito
+var AZZARDO_MASSIMO = 5;      // caffè di debito che si possono rischiare in una volta
+var CREDITI_PER_CAFFE = 50; // crediti persi che valgono un caffè
+
+function testo_(v, max, nome) {
+  var s = String(v == null ? '' : v).trim().replace(/^[=+\-@\s]+/, '').slice(0, max);
+  if (nome && !s) throw new Error('Manca: ' + nome + '.');
+  return s;
+}
+function data_(v, nome) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(v))) throw new Error('Controlla la data: ' + nome + '.');
+  return String(v);
+}
+function trova_(lista, id, nome) {
+  var x = lista.filter(function (r) { return r.id === id; })[0];
+  if (!x) throw new Error(nome + ' non trovato.');
+  return x;
+}
+/* Accesso: l'invito vale una volta sola, poi si entra con email e password.
+   La password non arriva mai qui: il telefono ne manda un'impronta, salvata cifrata. */
+function apri_(db, amb, g) {
+  var gettone = amb.gettone();
+  db.sessioni.push({ id: amb.hash(gettone), giocatore: g.id, giorno: amb.oggi });
+  return gettone;
+}
+function chiudi_(db, g) { db.sessioni = db.sessioni.filter(function (s) { return s.giocatore !== g.id; }); }
+function email_(v) {
+  var e = String(v || '').trim().toLowerCase();
+  if (e.length > 80 || !/^[a-z0-9][^\s@]*@[^\s@]+\.[a-z]{2,}$/.test(e)) throw new Error('Controlla l\'indirizzo email.');
+  return e;
+}
+function registra_(db, amb, d) {
+  var c = String(d.codice || '').trim().toUpperCase(), e = email_(d.email);
+  var g = c && db.giocatori.filter(function (r) { return r.codice === c && r.stato === 'invitato'; })[0];
+  if (!g) throw new Error('Invito non valido o già usato. Se ti sei già registrato, entra con email e password.');
+  if (!/^[a-f0-9]{64}$/.test(String(d.chiave))) throw new Error('Password non valida.');
+  if (db.giocatori.some(function (r) { return r !== g && r.email === e; })) throw new Error('Questa email è già registrata.');
+  g.email = e; g.sale = amb.gettone(); g.chiave = amb.hash(g.sale + d.chiave); g.codice = ''; g.stato = 'attivo';
+  return { io: g, gettone: apri_(db, amb, g) };
+}
+function accedi_(db, amb, d) {
+  var e = email_(d.email);
+  var g = db.giocatori.filter(function (r) { return r.email === e && r.stato === 'attivo'; })[0];
+  if (!g || amb.hash(g.sale + d.chiave) !== g.chiave) throw new Error('Email o password sbagliata.');
+  return { io: g, gettone: apri_(db, amb, g) };
+}
+function sessione_(db, amb, gettone) {
+  var h = gettone && amb.hash(String(gettone)), s = h && db.sessioni.filter(function (x) { return x.id === h; })[0];
+  var g = s && db.giocatori.filter(function (x) { return x.id === s.giocatore && x.stato === 'attivo'; })[0];
+  if (!g) throw new Error('Entra di nuovo con email e password.');
+  return g;
+}
+function nuovoGiocatore_(db, amb, nome, ruolo) {
+  var g = { id: amb.id(), nome: testo_(nome, 40, 'nome'), codice: amb.codice(), email: '', ruolo: ruolo, crediti: CREDITI_INIZIALI, persi: 0, stato: 'invitato', sale: '', chiave: '', guida: '', secco: '', patti: '', punti: '' };
+  db.giocatori.push(g);
+  return g;
+}
+function rimborsa_(db, p, amb, perche) {
+  db.puntate.forEach(function (b) {
+    if (b.pronostico !== p.id) return;
+    var g = trova_(db.giocatori, b.giocatore, 'Giocatore');
+    g.crediti += b.crediti; b.incasso = b.crediti;
+    avvisa_(db, amb, g.id, perche + ' «' + p.domanda + '»: ti tornano ' + b.crediti + ' crediti.' + (rischio_(b) ? ' L\'azzardo non vale: il debito resta com\'era.' : ''));
+  });
+}
+function avvisa_(db, amb, chi, testo, soloApp, tipo) {
+  var a = { id: amb.id(), giocatore: chi, testo: testo, giorno: amb.oggi, letto: '', tipo: tipo || '' };
+  db.avvisi.push(a); if (!soloApp) amb.nuovi.push(a);
+}
+
+function piuGiorni_(g, n) { var p = g.split('-'); return new Date(Date.UTC(+p[0], p[1] - 1, +p[2] + n)).toISOString().slice(0, 10); }
+function inGioco_(db, g) {
+  return db.puntate.reduce(function (t, b) { return t + (b.giocatore === g.id && trova_(db.pronostici, b.pronostico, 'Pronostico').stato === 'aperto' ? b.crediti : 0); }, 0);
+}
+/* La classifica si ferma al lunedì: se cambiasse subito dopo un esito, si capirebbe chi ha votato cosa. */
+function classifica_(db, amb) {
+  var g0 = (new Date(amb.oggi + 'T00:00:00Z').getUTCDay() + 6) % 7, lun = piuGiorni_(amb.oggi, -g0);
+  db.giocatori.forEach(function (g) {
+    if (g.stato === 'attivo' && String(g.punti).split(':')[0] !== lun) g.punti = lun + ':' + (g.crediti + inGioco_(db, g));
+  });
+}
+/* Il voto è anonimo: agli altri arriva solo un soprannome, diverso per ogni pronostico. Le puntate non si mostrano, perché aiuterebbero a riconoscere. */
+var MASCHERE = ['Il Gufo', 'La Volpe', 'Il Lupo', 'La Pantera', 'Il Corvo', 'La Lince', 'Il Camaleonte', 'La Civetta', 'Il Gatto Nero', 'La Tigre', 'Il Falco', 'La Vipera', 'Il Pavone', 'La Falena', 'Il Tasso', 'La Gazza', 'Il Riccio', 'La Murena', 'Il Cobra', 'La Donnola', 'Il Barone', 'La Contessa', 'Il Croupier', 'La Dama Viola'];
+function maschere_(db, p, io, amb) {
+  var prese = {}, n = MASCHERE.length;
+  return db.puntate.filter(function (b) { return b.pronostico === p.id; }).map(function (b) {
+    var h = 0; amb.hash('maschera:' + p.id + b.id).split('').forEach(function (c) { h = (h * 31 + c.charCodeAt(0)) % 1000003; });
+    for (var k = 0; k < n && prese[h % n]; k++) h++;
+    var nome = MASCHERE[h % n]; if (prese[h % n]) nome += ' ' + (++prese[h % n]); else prese[h % n] = 1;
+    return { nome: nome, lato: b.lato, mio: b.giocatore === io.id };
+  }).sort(function (a, b) { return a.nome < b.nome ? -1 : 1; });
+}
+/* Debiti di caffè ancora da offrire. "azzardo" in una puntata è "idCreditore:quanti". */
+function debito_(db, da, a) { return db.caffe.reduce(function (t, c) { return t + (c.da === da && c.a === a && c.stato === 'da offrire' ? c.quanti : 0); }, 0); }
+function rischio_(b) { var x = String(b.azzardo || '').split(':'); return x[1] ? { a: x[0], n: Number(x[1]) || 0 } : null; }
+function estingui_(db, amb, da, a, n) {
+  db.caffe.slice().forEach(function (c) {
+    if (!n || c.da !== da || c.a !== a || c.stato !== 'da offrire') return;
+    var q = Math.min(n, c.quanti);
+    if (q < c.quanti) { db.caffe.push({ id: amb.id(), da: da, a: a, pronostico: c.pronostico, stato: c.stato, giorno: c.giorno, quanti: c.quanti - q }); c.quanti = q; }
+    c.stato = 'estinto'; n -= q;
+  });
+}
+function caffe_(n) { return n === 1 ? 'un caffè' : n + ' caffè'; }
+/* Proiezione di Bacco: la risposta con più crediti puntati. Null se nessuno ha votato o è pari. */
+function proiezione_(db, p) {
+  var byLato = {}, tot = 0;
+  db.puntate.forEach(function (b) { if (b.pronostico === p.id) { byLato[b.lato] = (byLato[b.lato] || 0) + b.crediti; tot += b.crediti; } });
+  if (!tot) return null;
+  var best = null, bc = -1, pari = false;
+  Object.keys(byLato).forEach(function (l) { if (byLato[l] > bc) { bc = byLato[l]; best = l; pari = false; } else if (byLato[l] === bc) pari = true; });
+  if (pari) return null;
+  return { lato: best, quota: Math.round(bc / tot * 100) };
+}
+function storico_(db) {
+  var g = 0, t = 0;
+  db.pronostici.forEach(function (p) {
+    if (p.stato === 'aperto' || p.stato === 'annullato') return;
+    var pr = proiezione_(db, p); if (!pr) return;
+    t++; if (pr.lato === p.stato) g++;
+  });
+  return { giuste: g, totali: t };
+}
+/* A secco = non basta per la puntata minima e non c'è niente in gioco. Dopo una settimana arriva la ricarica. */
+function ricariche_(db, amb) {
+  db.giocatori.forEach(function (g) {
+    if (g.stato !== 'attivo') return;
+    if (g.crediti >= MINIMA_COLLEGHI || inGioco_(db, g)) { g.secco = ''; return; }
+    if (!g.secco) {
+      g.secco = amb.oggi;
+      avvisa_(db, amb, g.id, 'Hai finito i crediti. Tra una settimana ne ricevi ' + RICARICA_CREDITI + ', oppure chiedili subito a chi organizza.');
+    } else if (amb.oggi >= piuGiorni_(g.secco, RICARICA_GIORNI)) {
+      g.crediti += RICARICA_CREDITI; g.secco = '';
+      db.richieste.forEach(function (r) { if (r.giocatore === g.id && r.stato === 'aperta') r.stato = 'superata'; });
+      avvisa_(db, amb, g.id, 'È passata una settimana: ecco ' + RICARICA_CREDITI + ' crediti per ripartire.');
+    }
+  });
+}
+
+/* Toglie una persona dal gioco: foto e scheda spariscono, i crediti dei pronostici aperti tornano. */
+function togli_(db, amb, m) {
+  db.pronostici.forEach(function (x) {
+    if (x.manager === m.id && x.stato === 'aperto') { x.stato = 'annullato'; rimborsa_(db, x, amb, 'Annullato'); }
+  });
+  db.manager = db.manager.filter(function (x) { return x !== m; });
+}
+function foto_(v) {
+  var f = String(v || '');
+  if (f && (!/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(f) || f.length > 48000)) throw new Error('Foto non valida, provane un\'altra.');
+  return f;
+}
+/* Risposte di un pronostico: Sì e No, oppure da 2 a 4 risposte scritte da chi propone. */
+function opzioni_(p) {
+  return p.opzioni ? p.opzioni.split('|').map(function (t, i) { return { id: 'r' + i, testo: t }; }) : [{ id: 'si', testo: 'Sì' }, { id: 'no', testo: 'No' }];
+}
+function valida_(p, id) { return opzioni_(p).some(function (o) { return o.id === id; }); }
+/* Una volta al giorno: avvisa chi non ha puntato quando manca un giorno, e chi organizza quando c'è un esito da segnare. */
+function promemoria_(db, amb) {
+  var domani = piuGiorni_(amb.oggi, 1);
+  db.pronostici.forEach(function (p) {
+    if (p.stato !== 'aperto') return;
+    if (!p.promemoria && p.chiusura <= domani) {
+      p.promemoria = 'chiusura';
+      if (p.chiusura === domani) db.giocatori.forEach(function (g) {
+        if (g.stato !== 'attivo' || g.crediti < p.minimo || db.puntate.some(function (b) { return b.pronostico === p.id && b.giocatore === g.id; })) return;
+        avvisa_(db, amb, g.id, 'Domani è l\'ultimo giorno per puntare su «' + p.domanda + '».');
+      });
+    }
+    if (p.promemoria !== 'esito' && amb.oggi > p.entro) {
+      p.promemoria = 'esito';
+      db.giocatori.forEach(function (g) { if (g.ruolo === 'admin') avvisa_(db, amb, g.id, 'C\'è un esito da segnare: «' + p.domanda + '». Vai in Gestione.'); });
+    }
+  });
+}
+
+/* Esegue un'azione. "io" è il giocatore riconosciuto dal codice. */
+function esegui_(db, io, azione, d, amb) {
+  d = d || {};
+  var soloAdmin = ['manager+', 'manager-', 'giocatore+', 'giocatore-', 'reinvita', 'esito', 'richiesta', 'rivela'];
+  if (soloAdmin.indexOf(azione) >= 0 && io.ruolo !== 'admin') throw new Error('Solo chi organizza può farlo.');
+  if (!io.patti && ['accetta', 'letti', 'visto'].indexOf(azione) < 0) throw new Error('Prima accetta le condizioni del gioco.');
+  var p, g, m, c;
+
+  if (azione === 'punta') {
+    p = trova_(db.pronostici, d.pronostico, 'Pronostico');
+    if (p.stato !== 'aperto' || amb.oggi > p.chiusura) throw new Error('Le puntate sono chiuse.');
+    if (db.puntate.some(function (x) { return x.pronostico === p.id && x.giocatore === io.id; })) throw new Error('Hai già votato qui: il voto è definitivo, non si cambia.');
+    if (d.segui) { var pj = proiezione_(db, p); if (!pj) throw new Error('Bacco non ha ancora una proiezione: serve che qualcuno abbia già votato.'); d.lato = pj.lato; }
+    if (!valida_(p, d.lato)) throw new Error('Scegli una risposta.');
+    var n = Number(d.crediti);
+    if (!(n >= 1) || n % 1) throw new Error('Scegli quanti crediti puntare.');
+    if (p.massimo && n > p.massimo) throw new Error('Qui si punta al massimo ' + p.massimo + ' crediti.');
+    if (n < p.minimo) throw new Error('Qui si punta almeno ' + p.minimo + ' crediti.');
+    if (n > io.crediti) throw new Error('Non hai abbastanza crediti.');
+    var con = d.azzardo ? String(d.azzardo) : '', nuovoRischio = '';
+    if (con) {
+      var impegnati = db.puntate.reduce(function (t, x) {
+        var r = x.giocatore === io.id && rischio_(x);
+        return t + (r && r.a === con && trova_(db.pronostici, x.pronostico, 'Pronostico').stato === 'aperto' ? r.n : 0);
+      }, 0), q0 = Math.min(AZZARDO_MASSIMO, debito_(db, io.id, con) - impegnati);
+      if (q0 < 1) throw new Error('Con questa persona non hai caffè da rischiare.');
+      nuovoRischio = con + ':' + q0;
+      avvisa_(db, amb, con, io.nome + ' si gioca ' + caffe_(q0) + ' che ti deve: se vince non te ' + (q0 === 1 ? 'lo' : 'li') + ' deve più, se perde te ne deve altrettanti in più.', true);
+    }
+    db.puntate.push({ id: amb.id(), pronostico: p.id, giocatore: io.id, lato: d.lato, crediti: n, incasso: 0, azzardo: nuovoRischio, segui: d.segui ? 'si' : '' });
+    io.crediti -= n;
+
+  } else if (azione === 'esito') {
+    p = trova_(db.pronostici, d.pronostico, 'Pronostico');
+    if (p.stato !== 'aperto') throw new Error('Questo pronostico è già chiuso.');
+    if (d.esito !== 'annullato' && !valida_(p, d.esito)) throw new Error('Esito non valido.');
+    p.stato = d.esito;
+    var tutte = db.puntate.filter(function (x) { return x.pronostico === p.id; });
+    var win = tutte.filter(function (x) { return x.lato === d.esito; }).sort(function (a, b) { return b.crediti - a.crediti; });
+    var lose = tutte.filter(function (x) { return x.lato !== d.esito; });
+    if (d.esito === 'annullato') { rimborsa_(db, p, amb, 'Annullato'); return ricariche_(db, amb); }
+    if (!win.length || !lose.length) { rimborsa_(db, p, amb, win.length ? 'Nessuna sfida su' : 'Nessuno ha indovinato'); return ricariche_(db, amb); }
+    var somma = function (l) { return l.reduce(function (t, x) { return t + x.crediti; }, 0); };
+    var piatto = somma(tutte), base = somma(win), resto = piatto;
+    win.forEach(function (x) { x.incasso = Math.floor(piatto * x.crediti / base); resto -= x.incasso; });
+    win[0].incasso += resto;
+    var debiti = {}, crediti = {}, turno = 0, extra = {}, segno = {};
+    var nomeDi = function (id) { return trova_(db.giocatori, id, 'Giocatore').nome; }, aggiungi = function (id, t) { extra[id] = (extra[id] || '') + ' ' + t; };
+    // Prima gli azzardi: chi vince cancella il debito, chi perde lo raddoppia
+    tutte.forEach(function (x) {
+      var r = rischio_(x), tot = r ? debito_(db, x.giocatore, r.a) : 0, n = r ? Math.min(r.n, tot) : 0, io_ = x.giocatore;
+      if (!n) return;
+      if (x.lato === d.esito) {
+        estingui_(db, amb, io_, r.a, n); segno[io_] = '|vinto|' + n + '|' + r.a;
+        aggiungi(io_, 'Azzardo vinto: non devi più ' + caffe_(n) + ' a ' + nomeDi(r.a) + '.');
+        avvisa_(db, amb, r.a, nomeDi(io_) + ' ha vinto l\'azzardo: non ti deve più ' + caffe_(n) + '.');
+      } else {
+        db.caffe.push({ id: amb.id(), da: io_, a: r.a, pronostico: p.id, stato: 'da offrire', giorno: amb.oggi, quanti: n }); segno[io_] = '|perso|' + n + '|' + r.a;
+        aggiungi(io_, 'Azzardo perso: il debito con ' + nomeDi(r.a) + ' passa da ' + tot + ' a ' + (tot + n) + ' caffè.');
+        avvisa_(db, amb, r.a, nomeDi(io_) + ' ha perso l\'azzardo: ora ti deve ' + (tot + n) + ' caffè invece di ' + tot + '.');
+      }
+    });
+    // Poi lo sconto: chi batte una persona a cui deve un caffè gliene deve uno in meno
+    win.forEach(function (x) { lose.forEach(function (y) {
+      if (!debito_(db, x.giocatore, y.giocatore)) return;
+      estingui_(db, amb, x.giocatore, y.giocatore, 1);
+      aggiungi(x.giocatore, 'Hai vinto contro ' + nomeDi(y.giocatore) + ': gli devi un caffè in meno.');
+      aggiungi(y.giocatore, nomeDi(x.giocatore) + ' ha vinto contro di te: ti deve un caffè in meno.');
+    }); });
+    if (p.caffe === 'si') lose.forEach(function (x) {
+      var chi = trova_(db.giocatori, x.giocatore, 'Giocatore'), a = [];
+      chi.persi += x.crediti;
+      while (chi.persi >= CREDITI_PER_CAFFE) {
+        // Unica eccezione all'anonimato: chi deve il caffè e chi lo riceve vedono i rispettivi nomi
+        var w = trova_(db.giocatori, win[turno++ % win.length].giocatore, 'Giocatore');
+        chi.persi -= CREDITI_PER_CAFFE;
+        db.caffe.push({ id: amb.id(), da: x.giocatore, a: w.id, pronostico: p.id, stato: 'da offrire', giorno: amb.oggi, quanti: 1 });
+        a.push(w.nome); (crediti[w.id] = crediti[w.id] || []).push(chi.nome);
+      }
+      debiti[x.giocatore] = a.length ? ' Devi un caffè a ' + a.join(' e uno a ') + '.'
+        : ' Sei a ' + chi.persi + ' su ' + CREDITI_PER_CAFFE + ' verso il prossimo caffè da offrire.';
+    });
+    win.forEach(function (x) {
+      var g = trova_(db.giocatori, x.giocatore, 'Giocatore'), netto = x.incasso - x.crediti;
+      g.crediti += x.incasso;
+      if (x.segui === 'si') { g.crediti += netto; aggiungi(x.giocatore, 'Hai seguito Bacco e ci ha azzeccato: guadagno raddoppiato.'); netto *= 2; }
+      avvisa_(db, amb, x.giocatore, 'Hai indovinato «' + p.domanda + '»: +' + netto + ' crediti.' + (crediti[x.giocatore] ? ' Ti devono un caffè: ' + crediti[x.giocatore].join(', ') + '.' : '') + (extra[x.giocatore] || ''), false, 'vinto|' + netto + '|' + p.id + (segno[x.giocatore] || ''));
+    });
+    lose.forEach(function (x) {
+      var perso = x.crediti;
+      if (x.segui === 'si') { var gl = trova_(db.giocatori, x.giocatore, 'Giocatore'); gl.crediti = Math.max(0, gl.crediti - 50); perso += 50; aggiungi(x.giocatore, 'Hai seguito Bacco ma ha sbagliato: 50 punti di penalità.'); }
+      avvisa_(db, amb, x.giocatore, 'Hai perso ' + x.crediti + ' crediti su «' + p.domanda + '».' +
+        (debiti[x.giocatore] || '') + (extra[x.giocatore] || ''), false, 'perso|' + perso + '|' + p.id + (segno[x.giocatore] || ''));
+    });
+
+  } else if (azione === 'caffe') {
+    c = trova_(db.caffe, d.id, 'Caffè');
+    if (d.stato === 'offerto' && c.da === io.id && c.stato === 'da offrire') {
+      c.stato = 'offerto'; avvisa_(db, amb, c.a, io.nome + ' dice di averti offerto ' + (c.quanti > 1 ? c.quanti + ' caffè' : 'il caffè') + '. Confermi?');
+    } else if (d.stato === 'ricevuto' && c.a === io.id && (c.stato === 'da offrire' || c.stato === 'offerto')) {
+      c.stato = 'ricevuto'; avvisa_(db, amb, c.da, io.nome + ' conferma: caffè ricevuto. Siete pari.');
+    } else throw new Error('Non puoi segnare questo caffè.');
+
+  } else if (azione === 'conto') {
+    // Bacco scala i caffè a parole: verso = pagato, ricevuto, negato. Se ne restano, la riga si divide
+    var ver = d.verso, n0 = Number(d.quanti) || 1, resta = n0, fatti = 0;
+    if (['pagato', 'ricevuto', 'negato'].indexOf(ver) < 0 || n0 < 1 || n0 % 1) throw new Error('Non ho capito quanti caffè.');
+    var righe = db.caffe.filter(function (x) {
+      return ver === 'pagato' ? x.da === io.id && x.a === d.chi && x.stato === 'da offrire' : x.a === io.id && x.da === d.chi && (x.stato === 'offerto' || ver !== 'negato' && x.stato === 'da offrire');
+    }).sort(function (x, y) { return (x.stato === 'offerto' ? 0 : 1) - (y.stato === 'offerto' ? 0 : 1); });
+    righe.forEach(function (x) {
+      if (!resta) return;
+      var q1 = Math.min(resta, x.quanti);
+      if (q1 < x.quanti) {
+        db.caffe.push({ id: amb.id(), da: x.da, a: x.a, pronostico: x.pronostico, stato: x.stato, giorno: x.giorno, quanti: x.quanti - q1 });
+        x.quanti = q1;
+      }
+      x.stato = ver === 'pagato' ? 'offerto' : ver === 'ricevuto' ? 'ricevuto' : 'da offrire';
+      resta -= q1; fatti += q1;
+    });
+    if (!fatti) throw new Error('Non trovo caffè da segnare con questa persona.');
+    var tanti = fatti === 1 ? 'un caffè' : fatti + ' caffè';
+    avvisa_(db, amb, d.chi, ver === 'pagato' ? io.nome + ' dice di averti offerto ' + tanti + '. Confermi?' : ver === 'ricevuto' ? io.nome + ' conferma: ' + tanti + ' in meno da offrire.' : io.nome + ' dice di non aver ancora ricevuto ' + tanti + '.');
+
+  } else if (azione === 'letti') {
+    db.avvisi.forEach(function (a) { if (a.giocatore === io.id) a.letto = 'si'; });
+
+  } else if (azione === 'visto') {
+    db.avvisi.forEach(function (a) { if (a.giocatore === io.id && a.id === d.id) a.letto = 'si'; });
+
+  } else if (azione === 'accetta') {
+    // Accettare vuol dire anche mettersi in gioco: chi cambia idea si toglie quando vuole
+    if (!d.consenso) throw new Error('Serve il tuo sì.');
+    if (!io.patti && io.ruolo !== 'admin' && !db.manager.some(function (x) { return x.giocatore === io.id; }))
+      db.manager.push({ id: amb.id(), nome: io.nome, incarico: 'Collega', foto: '', consenso: 'si, ' + amb.oggi, tipo: 'collega', giocatore: io.id });
+    io.patti = io.patti || amb.oggi;
+
+  } else if (azione === 'rivela') {
+    amb.rivela = trova_(db.pronostici, d.pronostico, 'Pronostico').id;
+
+  } else if (azione === 'guida') {
+    io.guida = io.guida || 'si';
+
+  } else if (azione === 'installata') {
+    io.guida = 'app'; // istruzioni lette e app già sul telefono
+
+  } else if (azione === 'manager+') {
+    if (!d.consenso) throw new Error('Serve il sì della persona prima di aggiungerla.');
+    var col = d.tipo === 'collega';
+    db.manager.push({ id: amb.id(), nome: testo_(d.nome, 40, 'nome'), incarico: testo_(d.incarico, 50) || (col ? 'Collega' : ''), foto: foto_(d.foto), consenso: 'si, ' + amb.oggi, tipo: col ? 'collega' : 'manager', giocatore: '' });
+
+  } else if (azione === 'manager-') {
+    togli_(db, amb, trova_(db.manager, d.id, 'Persona'));
+
+  } else if (azione === 'mettimi') {
+    if (!d.consenso) throw new Error('Serve il tuo sì.');
+    if (db.manager.some(function (x) { return x.giocatore === io.id; })) throw new Error('Sei già in gioco.');
+    db.manager.push({ id: amb.id(), nome: io.nome, incarico: testo_(d.incarico, 50) || 'Collega', foto: foto_(d.foto), consenso: 'si, ' + amb.oggi, tipo: 'collega', giocatore: io.id });
+
+  } else if (azione === 'toglimi') {
+    db.manager.filter(function (x) { return x.giocatore === io.id; }).forEach(function (x) { togli_(db, amb, x); });
+
+  } else if (azione === 'giocatore+') {
+    nuovoGiocatore_(db, amb, d.nome, 'giocatore');
+
+  } else if (azione === 'giocatore-') {
+    g = trova_(db.giocatori, d.id, 'Giocatore');
+    if (g.ruolo === 'admin') throw new Error('Chi organizza non si può togliere.');
+    db.puntate = db.puntate.filter(function (x) {
+      if (x.giocatore !== g.id || trova_(db.pronostici, x.pronostico, 'Pronostico').stato !== 'aperto') return true;
+      g.crediti += x.crediti; return false;
+    });
+    db.manager.filter(function (x) { return x.giocatore === g.id; }).forEach(function (x) { togli_(db, amb, x); });
+    chiudi_(db, g);
+    g.codice = ''; g.email = ''; g.chiave = ''; g.stato = 'fuori';
+
+  } else if (azione === 'reinvita') {
+    g = trova_(db.giocatori, d.id, 'Giocatore');
+    if (g.ruolo === 'admin' || g.stato === 'fuori') throw new Error('Non puoi reinvitare questa persona da qui.');
+    chiudi_(db, g);
+    g.codice = amb.codice(); g.chiave = ''; g.stato = 'invitato';
+
+  } else if (azione === 'pronostico+') {
+    m = trova_(db.manager, d.manager, 'Persona');
+    var suCollega = m.tipo === 'collega', da = suCollega ? MINIMA_COLLEGHI : PUNTATA_MINIMA, a_ = suCollega ? MASSIMA_COLLEGHI : CREDITI_INIZIALI;
+    var ch = data_(d.chiusura, 'puntate fino al'), en = data_(d.entro, 'entro il');
+    if (ch < amb.oggi) throw new Error('Le puntate non possono chiudere nel passato.');
+    if (en < ch) throw new Error('"Entro il" deve venire dopo la chiusura delle puntate.');
+    var mi = Number(d.minimo || da);
+    if (mi % 1 || mi < da || mi > a_) throw new Error('La puntata minima va da ' + da + ' a ' + a_ + ' crediti.');
+    var ri = '';
+    if (d.tipo === 'piu') {
+      var viste = [d.r0, d.r1, d.r2, d.r3].map(function (t) { return testo_(t, 28).replace(/\|/g, '/'); }).filter(function (t) { return t; });
+      if (viste.length < 2) throw new Error('Scrivi almeno due risposte.');
+      if (viste.some(function (t, i) { return viste.map(function (x) { return x.toLowerCase(); }).indexOf(t.toLowerCase()) !== i; })) throw new Error('Due risposte sono uguali.');
+      ri = viste.join('|');
+    }
+    p = { id: amb.id(), manager: d.manager, domanda: testo_(d.domanda, 140, 'domanda'), chiusura: ch, entro: en, caffe: d.caffe ? 'si' : '', stato: 'aperto', minimo: mi, autore: io.id, opzioni: ri, massimo: suCollega ? MASSIMA_COLLEGHI : 0, promemoria: ch <= piuGiorni_(amb.oggi, 1) ? 'chiusura' : '' };
+    db.pronostici.push(p);
+    db.giocatori.forEach(function (x) { if (x.stato !== 'fuori' && x.id !== io.id) avvisa_(db, amb, x.id, io.nome + ' propone: «' + p.domanda + '»', true); });
+
+  } else if (azione === 'chiedi') {
+    if (io.ruolo === 'admin') throw new Error('Sei tu che organizzi: aspetta la ricarica settimanale.');
+    if (!io.secco) throw new Error('Puoi chiedere crediti solo quando li hai finiti.');
+    if (db.richieste.some(function (r) { return r.giocatore === io.id && r.stato === 'aperta'; })) throw new Error('Richiesta già inviata.');
+    db.richieste.push({ id: amb.id(), giocatore: io.id, giorno: amb.oggi, stato: 'aperta', crediti: 0 });
+    db.giocatori.forEach(function (x) { if (x.ruolo === 'admin') avvisa_(db, amb, x.id, io.nome + ' chiede crediti e ti offre ' + CAFFE_PER_RICARICA + ' caffè. Decidi in Gestione.'); });
+
+  } else if (azione === 'richiesta') {
+    var rq = trova_(db.richieste, d.id, 'Richiesta');
+    if (rq.stato !== 'aperta') throw new Error('Richiesta già chiusa.');
+    g = trova_(db.giocatori, rq.giocatore, 'Giocatore');
+    if (d.no) {
+      rq.stato = 'rifiutata'; avvisa_(db, amb, g.id, 'La tua richiesta di crediti non è stata accettata. La ricarica settimanale resta valida.');
+    } else {
+      var q = Number(d.crediti);
+      if (!(q >= 1 && q <= 5000) || q % 1) throw new Error('Scrivi quanti crediti dare, da 1 a 5000.');
+      rq.stato = 'accettata'; rq.crediti = q; g.crediti += q;
+      db.caffe.push({ id: amb.id(), da: g.id, a: io.id, pronostico: '', stato: 'da offrire', giorno: amb.oggi, quanti: CAFFE_PER_RICARICA });
+      avvisa_(db, amb, g.id, 'Hai ricevuto ' + q + ' crediti. Devi ' + CAFFE_PER_RICARICA + ' caffè a ' + io.nome + '.');
+    }
+
+  } else throw new Error('Azione sconosciuta.');
+  ricariche_(db, amb);
+}
+
+/* Quello che un giocatore può vedere (mai i codici altrui, se non è admin). */
+function vista_(db, io, amb) {
+  var admin = io.ruolo === 'admin', totale = {}, r0 = admin && amb.rivela;
+  classifica_(db, amb);
+  db.giocatori.forEach(function (g) { totale[g.id] = admin ? g.crediti + inGioco_(db, g) : Number(String(g.punti).split(':')[1]) || 0; });
+  var posto = function (g) { return 1 + db.giocatori.filter(function (x) { return x.stato === 'attivo' && totale[x.id] > totale[g.id]; }).length; };
+  return {
+    nomi: r0 ? { id: r0, voti: db.puntate.filter(function (b) { return b.pronostico === r0; }).map(function (b) { return { nome: trova_(db.giocatori, b.giocatore, 'Giocatore').nome, lato: b.lato, crediti: b.crediti, azzardo: (rischio_(b) || {}).n || 0, segui: b.segui === 'si' }; }) } : null,
+    oggi: amb.oggi,
+    io: { id: io.id, nome: io.nome, crediti: io.crediti, persi: io.persi, perCaffe: CREDITI_PER_CAFFE, minimo: PUNTATA_MINIMA, minCollega: MINIMA_COLLEGHI, maxCollega: MASSIMA_COLLEGHI, maxAzzardo: AZZARDO_MASSIMO, inizio: CREDITI_INIZIALI, ricarica: RICARICA_CREDITI, caffeRicarica: CAFFE_PER_RICARICA,
+      ricaricaIl: io.secco ? piuGiorni_(io.secco, RICARICA_GIORNI) : '', chiesto: db.richieste.some(function (r) { return r.giocatore === io.id && r.stato === 'aperta'; }), admin: admin, patti: !!io.patti, storico: storico_(db), guida: !!io.guida, installata: io.guida === 'app' },
+    manager: db.manager.map(function (m) { return { id: m.id, nome: m.nome, incarico: m.incarico, foto: m.foto, collega: m.tipo === 'collega', mio: m.giocatore === io.id }; }),
+    giocatori: db.giocatori.map(function (g) {
+      var r = { id: g.id, nome: g.nome, stato: g.stato, admin: g.ruolo === 'admin', posto: posto(g) };
+      if (admin || g.id === io.id) { r.crediti = g.crediti; r.inGioco = inGioco_(db, g); } // i crediti altrui svelerebbero i voti
+      if (admin) r.codice = g.codice;
+      return r;
+    }),
+    pronostici: db.pronostici.map(function (p) {
+      var r = { id: p.id, manager: p.manager, domanda: p.domanda, chiusura: p.chiusura, entro: p.entro, caffe: p.caffe, stato: p.stato, minimo: p.minimo, massimo: p.massimo, autore: p.autore, opzioni: opzioni_(p), mia: null };
+      var voti = maschere_(db, p, io, amb); r.quanti = voti.length; if (!admin) r.voti = voti; if (p.stato === 'aperto') r.proiezione = proiezione_(db, p);
+      r.opzioni.forEach(function (o) { o.crediti = 0; });
+      db.puntate.forEach(function (b) {
+        if (b.pronostico !== p.id) return;
+        r.opzioni.forEach(function (o) { if (o.id === b.lato) o.crediti += b.crediti; });
+        if (b.giocatore === io.id) r.mia = { lato: b.lato, crediti: b.crediti, incasso: b.incasso, azzardo: rischio_(b), segui: b.segui === 'si' };
+      });
+      return r;
+    }).reverse(),
+    richieste: admin ? db.richieste.filter(function (r) { return r.stato === 'aperta'; }) : [],
+    caffe: db.caffe.filter(function (c) { return c.da === io.id || c.a === io.id; }).map(function (c) { return { id: c.id, da: c.da, a: c.a, stato: c.stato, giorno: c.giorno, quanti: c.quanti, pronostico: c.pronostico }; }).reverse(),
+    avvisi: db.avvisi.filter(function (a) { return a.giocatore === io.id; }).slice(-40).reverse()
+  };
+}
+
+/* ===== COLLEGAMENTO CON GOOGLE SHEETS ===== */
+var SITO = 'https://alessandrotorremrv-ctrl.github.io/fantamanager/';
+function onOpen() {
+  SpreadsheetApp.getUi().createMenu('FantaManager')
+    .addItem('1. Prepara il foglio', 'prepara')
+    .addItem('2. Codice organizzatore', 'mioLink')
+    .addItem('Ho dimenticato la password', 'nuovoCodice').addToUi();
+}
+function ambiente_() {
+  return {
+    oggi: Utilities.formatDate(new Date(), 'Europe/Rome', 'yyyy-MM-dd'), nuovi: [],
+    id: function () { return Utilities.getUuid().slice(0, 13); },
+    codice: function () { return Utilities.getUuid().replace(/-/g, '').slice(0, 10).toUpperCase(); },
+    gettone: function () { return (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, ''); },
+    hash: function (s) {
+      return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, s).map(function (b) { return ('0' + (b & 255).toString(16)).slice(-2); }).join('');
+    }
+  };
+}
+function leggi_() {
+  var ss = SpreadsheetApp.getActive(), db = {};
+  Object.keys(TABELLE).forEach(function (t) {
+    var f = ss.getSheetByName(t);
+    if (!f) throw new Error('Il foglio non è pronto: usa il menu FantaManager > Prepara il foglio.');
+    var n = f.getLastRow() - 1, col = TABELLE[t];
+    db[t] = n < 1 ? [] : f.getRange(2, 1, n, col.length).getDisplayValues().filter(function (r) { return r[0]; }).map(function (r) {
+      var o = {};
+      col.forEach(function (c, i) { o[c] = ['crediti', 'persi', 'incasso', 'minimo', 'massimo', 'quanti'].indexOf(c) >= 0 ? Number(r[i]) || 0 : r[i]; });
+      return o;
+    });
+  });
+  return db;
+}
+function salva_(db, prima) {
+  var ss = SpreadsheetApp.getActive();
+  Object.keys(TABELLE).forEach(function (t) {
+    if (JSON.stringify(db[t]) === prima[t]) return;
+    var f = ss.getSheetByName(t), col = TABELLE[t], vecchie = f.getLastRow() - 1, righe = db[t];
+    if (righe.length) f.getRange(2, 1, righe.length, col.length).setNumberFormat('@').setValues(righe.map(function (r) {
+      return col.map(function (c) { return String(r[c] == null ? '' : r[c]); });
+    }));
+    if (vecchie > righe.length) f.getRange(righe.length + 2, 1, vecchie - righe.length, col.length).clearContent();
+  });
+  SpreadsheetApp.flush();
+}
+function prepara() {
+  var ss = SpreadsheetApp.getActive();
+  Object.keys(TABELLE).forEach(function (t) {
+    var f = ss.getSheetByName(t) || ss.insertSheet(t);
+    f.getRange(1, 1, 1, TABELLE[t].length).setValues([TABELLE[t]]).setFontWeight('bold');
+    f.setFrozenRows(1);
+  });
+  var db = leggi_();
+  if (!db.giocatori.length) {
+    var prima = {}; Object.keys(TABELLE).forEach(function (t) { prima[t] = JSON.stringify(db[t]); });
+    nuovoGiocatore_(db, ambiente_(), 'Organizzatore', 'admin');
+    salva_(db, prima);
+  }
+  if (!ScriptApp.getProjectTriggers().some(function (t) { return t.getHandlerFunction() === 'ogniMattina'; }))
+    ScriptApp.newTrigger('ogniMattina').timeBased().everyDays(1).atHour(9).inTimezone('Europe/Rome').create();
+  SpreadsheetApp.getUi().alert('Foglio pronto. Ora pubblica la web app.');
+}
+function mioLink() {
+  var a = leggi_().giocatori.filter(function (g) { return g.ruolo === 'admin'; })[0];
+  SpreadsheetApp.getUi().alert(a.codice
+    ? 'Il tuo codice da organizzatore è:\n\n' + a.codice + '\n\nApri il link della web app, scrivilo e registrati. Non condividerlo.'
+    : 'Sei già registrato: entra con email e password.');
+}
+function nuovoCodice() {
+  var db = leggi_(), prima = {}; Object.keys(TABELLE).forEach(function (t) { prima[t] = JSON.stringify(db[t]); });
+  var a = db.giocatori.filter(function (g) { return g.ruolo === 'admin'; })[0];
+  chiudi_(db, a); a.codice = ambiente_().codice(); a.chiave = ''; a.stato = 'invitato';
+  salva_(db, prima); mioLink();
+}
+function doGet(e) {
+  var c = String((e && e.parameter && e.parameter.invito) || '').replace(/[^A-Za-z0-9]/g, '').slice(0, 20), l = SITO + (c ? '?invito=' + c : '');
+  return HtmlService.createHtmlOutput('<body style="margin:0;min-height:100vh;display:grid;place-content:center;justify-items:center;gap:18px;padding:24px;box-sizing:border-box;text-align:center;background:#070408;color:#efe6dc;font:20px/1.4 Georgia,serif"><b style="font-weight:400;font-size:34px;color:#c9a25c">FantaManager</b><span>Ci siamo trasferiti. Email, password e crediti restano gli stessi.</span><a target="_top" style="background:#c9a25c;color:#160b06;text-decoration:none;padding:16px 30px;border-radius:12px" href="' + l + '">Apri FantaManager</a></body>')
+    .setTitle('FantaManager').addMetaTag('viewport', 'width=device-width, initial-scale=1');
+}
+/* Stessa porta, per il sito dell'app: riceve e restituisce JSON. */
+function doPost(e) {
+  var o;
+  try { var d = JSON.parse(e.postData.contents); o = { v: JSON.parse(api(d.g, d.a, d.d)) }; } catch (x) { o = { e: String(x.message || x).replace(/^(Exception|Error): /, '') }; }
+  return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
+}
+/* L'email ha lo stesso aspetto dell'app. */
+function lettera_(avvisi) {
+  var e = function (s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); };
+  return '<div style="background:#070408;padding:28px 16px;font-family:Georgia,serif;color:#efe6dc"><div style="max-width:460px;margin:auto"><p style="color:#c9a25c;font-size:20px;text-align:center;margin:0 0 18px">FantaManager</p>' +
+    avvisi.map(function (a) {
+      var t = String(a.tipo || '').split('|'), v = t[0] === 'vinto', x = v || t[0] === 'perso';
+      return '<div style="background:' + (v ? '#3a2608' : x ? '#3a0817' : '#1d0f1c') + ';border-radius:18px;padding:24px 20px;margin-bottom:12px;text-align:center">' +
+        (x ? '<p style="margin:0;font-size:24px">' + (v ? 'Hai vinto' : 'Hai perso') + '</p><p style="margin:4px 0 10px;font-size:60px;line-height:1;color:' + (v ? '#f0cf86' : '#ee8ba3') + '">' + (v ? '+' : '&minus;') + e(t[1]) + '</p>' : '') +
+        '<p style="margin:0;font-size:17px;line-height:1.45">' + e(a.testo) + '</p></div>';
+    }).join('') +
+    '<p style="text-align:center;margin:22px 0 0"><a href="' + SITO + '" style="background:#c9a25c;color:#160b06;text-decoration:none;padding:14px 26px;border-radius:12px;display:inline-block">Apri il gioco</a></p></div></div>';
+}
+/* Una sola email per persona, anche con più avvisi. */
+function spedisci_(db, amb) {
+  db.giocatori.forEach(function (g) {
+    var miei = amb.nuovi.filter(function (a) { return a.giocatore === g.id; });
+    if (!g.email || !miei.length) return;
+    var t = String(miei[0].tipo || '').split('|')[0], oggetto = miei.length > 1 || !t ? 'FantaManager' : t === 'vinto' ? 'Hai vinto!' : 'Hai perso';
+    try { MailApp.sendEmail(g.email, oggetto, miei.map(function (a) { return a.testo; }).join('\n\n'), { name: 'FantaManager', htmlBody: lettera_(miei) }); } catch (err) { console.warn('Email non inviata: ' + err); }
+  });
+}
+/* Parte da sola ogni mattina: promemoria e ricariche settimanali. */
+function ogniMattina() {
+  var lock = LockService.getScriptLock(); lock.waitLock(30000);
+  var db, amb = ambiente_();
+  try {
+    db = leggi_();
+    var prima = {}; Object.keys(TABELLE).forEach(function (t) { prima[t] = JSON.stringify(db[t]); });
+    ricariche_(db, amb); promemoria_(db, amb); salva_(db, prima);
+  } finally { lock.releaseLock(); }
+  spedisci_(db, amb);
+}
+/* Unica porta d'ingresso dalla pagina. */
+function api(gettone, azione, dati) {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  var db, io, nuovo, amb = ambiente_(), cache = CacheService.getScriptCache();
+  try {
+    db = leggi_();
+    var prima = {}; Object.keys(TABELLE).forEach(function (t) { prima[t] = JSON.stringify(db[t]); });
+    if (azione === 'registra') nuovo = registra_(db, amb, dati || {});
+    else if (azione === 'accedi') {
+      // Dopo 8 password sbagliate la stessa email aspetta 15 minuti
+      var k = 'errori:' + amb.hash(email_(dati.email)), errori = Number(cache.get(k)) || 0;
+      if (errori >= 8) throw new Error('Troppi tentativi. Riprova tra 15 minuti.');
+      cache.put(k, String(errori + 1), 900);
+      nuovo = accedi_(db, amb, dati);
+      cache.remove(k);
+    } else {
+      io = sessione_(db, amb, gettone);
+      if (azione === 'esci') db.sessioni = db.sessioni.filter(function (s) { return s.id !== amb.hash(gettone); });
+      else if (azione) esegui_(db, io, azione, dati, amb);
+    }
+    if (nuovo) io = nuovo.io;
+    if (azione !== 'esci') ricariche_(db, amb);
+    classifica_(db, amb);
+    salva_(db, prima); // scrive solo le tabelle cambiate
+  } finally { lock.releaseLock(); }
+  spedisci_(db, amb);
+  var v = vista_(db, io, amb);
+  if (nuovo) v.gettone = nuovo.gettone;
+  return JSON.stringify(v);
+}

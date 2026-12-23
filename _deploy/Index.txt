@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FantaManager</title>
+<meta name="codice" content="<?= codice ?>"><meta name="link" content="<?= link ?>">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz@6..96&family=Jost:wght@400;500&display=swap">
+<style>
+/* Locale notturno: nero, luce bordeaux e viola nel fumo, oro spento */
+:root{color-scheme:dark;--bg:#070408;--su:#0e080fe0;--su2:#1d0f1c;--ink:#efe6dc;--soft:#a8979f;--ott:#c9a25c;--oro:#c9a25c;--bor:#6b1229;--vio:#38194f;--lin:#c9a25c33;--tit:"Bodoni Moda",Didot,"Bodoni MT",Georgia,serif}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;color:var(--ink);font:17px/1.5 Jost,system-ui,sans-serif;padding-bottom:104px;overflow-x:clip;background:var(--bg)}
+#sfondo{position:fixed;inset:0;width:100%;height:100%;z-index:-1}
+h1,h2,h3,.n{font-family:var(--tit);font-weight:400;line-height:1.1;margin:0}
+h1{font-size:24px;flex:none;white-space:nowrap}h2{font-size:36px;margin:28px 0 16px}h3{font-size:26px;text-wrap:balance}p{margin:8px 0}
+main,.in{max-width:1080px;margin:auto;padding-inline:20px}
+header{padding-block:14px 0}header .in{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px}
+#saldo{display:flex;align-items:center;gap:14px;flex:none}#saldo .cre{font-size:15px;color:var(--soft);white-space:nowrap}#saldo .cre b{font:400 25px/1 var(--tit);color:var(--ott);margin-right:5px}
+#saldo button{width:44px;min-height:44px;padding:0;border-radius:50%;background:none;border:1px solid var(--lin);color:var(--ott);font:400 20px var(--tit)}
+button,input,select{font:inherit;min-height:50px;border-radius:3px}
+input,select{width:100%;border:0;border-bottom:1px solid #c9a25c80;background:#ffffff0a;color:var(--ink);padding:9px 12px}
+button{border:0;background:var(--oro);color:#160b06;font-weight:500;padding:9px 20px;cursor:pointer}
+button.v{background:#0a060be6;border:1px solid var(--lin);color:var(--ink);font-weight:400}
+button:active{opacity:.85}button:disabled{opacity:.4}:focus-visible{outline:1px solid var(--ott);outline-offset:4px}
+.m{color:var(--soft);font-size:16px}
+.mazzo{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;margin-inline:-20px;padding:0 20px 20px;scrollbar-width:none}.mazzo::-webkit-scrollbar{display:none}
+.mazzo>*{flex:0 0 min(92%,420px);scroll-snap-align:center}.mazzo>:only-child{flex-basis:min(100%,440px)}
+@media(min-width:800px){.mazzo{flex-wrap:wrap;overflow:visible;margin-inline:0;padding-inline:0}}
+.card{background:var(--su);border-radius:4px;overflow:hidden}
+.foto{position:relative;height:clamp(290px,43vh,410px);background:#12060d}
+.foto>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 22%;filter:contrast(1.08) saturate(.78) brightness(.92)}
+.foto::after{content:"";position:absolute;inset:0;background:linear-gradient(#0000 36%,#0b060ce8 82%,#0b060c)}
+.foto .chi{position:absolute;z-index:1;left:20px;right:20px;bottom:4px}.chi p{margin:0 0 6px;color:var(--ott);font-size:16px}.chi h3{font-size:32px}
+.tag{position:absolute;z-index:1;top:14px;right:16px;color:var(--ink);font-size:15px;display:flex;gap:7px;align-items:center}.tag svg{width:19px;height:19px;color:var(--ott)}
+.corpo{padding:10px 20px 22px}.date{display:flex;gap:18px;margin:20px 0 0}.date span{flex:1}.date small{display:block;color:var(--soft);font-size:14px}
+.bar{display:flex;gap:2px;height:2px;margin:20px 0 9px}.bar i{background:#8652b8}.bar i+i{background:#a82a4c}.bar b{background:#ffffff1f!important}
+.lg{display:flex;justify-content:space-between;font-size:15px}.lg span:first-child{color:#bd9ae0}.lg span:last-child{color:#dc7f98}
+fieldset{border:0;padding:0;margin:12px 0 0;display:flex;gap:10px}
+fieldset label{position:relative;cursor:pointer;flex:1}fieldset input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer;z-index:1}
+.passo{margin-top:18px;color:var(--soft)}
+.lati span{display:grid;place-items:center;height:74px;border-radius:3px;font:400 34px var(--tit);background:linear-gradient(#4a2168,#241033);transition:.25s}.lati label+label span{background:linear-gradient(#7d1732,#3a0817)}
+.scelto .lati span{opacity:.38}.scelto .lati input:checked+span{opacity:1;box-shadow:inset 0 0 0 1px var(--ott)}
+.dopo{display:none;scroll-margin-bottom:104px}.scelto .dopo{display:block;animation:su .4s}@keyframes su{from{opacity:0;transform:translateY(8px)}}
+.fiches span{display:grid;place-items:center;height:54px;font:400 25px var(--tit);color:var(--soft);border-bottom:1px solid var(--lin);transition:.2s}.fiches input:checked+span{color:var(--ott);font-size:33px;border-bottom:2px solid var(--ott)}
+fieldset input:focus-visible+span{outline:1px solid var(--ott);outline-offset:3px}
+.vin{min-height:24px;margin:14px 0 0;text-align:center;color:var(--soft)}form>button,.dopo>button{width:100%;margin-top:14px;min-height:56px;font-size:18px}
+.mia{margin-top:12px;color:var(--ott)}
+.podio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;align-items:end;max-width:560px;margin:10px auto 22px;text-align:center}
+.podio div{background:linear-gradient(#38194f,#0000);padding:18px 2px;display:flex;flex-direction:column;align-items:center;overflow-wrap:anywhere}
+.podio .p1{min-height:230px;background:linear-gradient(#7d1732,#0000)}.podio .p2{min-height:170px}.podio .p3{min-height:136px}.podio .n{font-size:60px;color:var(--ott);line-height:1}.podio .p1 .n{font-size:88px}.podio b{font-weight:500;margin-top:8px}.podio b+span{color:#cdbfc4;font-size:15px}
+.r{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 0;border-bottom:1px solid var(--lin);flex-wrap:wrap}.r b{font-weight:500}
+.r>span{flex:1 1 170px}.r>div{display:flex;gap:8px;flex-wrap:wrap}.r .n{font-size:29px;font-weight:400;color:var(--ott)}.r .meno{color:#dc7f98}.r.io span b{color:var(--ott)}.nuovo b{color:var(--ott)}
+.sub{display:flex;gap:22px;overflow-x:auto;margin:16px -20px 4px;padding:3px 20px;scrollbar-width:none}.sub button.v{flex:none;min-width:44px;background:none;border:0;border-bottom:1px solid #0000;padding:8px 0;color:var(--soft)}.sub button[aria-current]{border-color:var(--ott);color:var(--ink)}
+.f{padding:8px 20px 22px;max-width:560px;margin-top:16px}.f label{display:block;margin-top:16px;color:var(--soft)}.f label>input,.f label>select{margin-top:5px;color:var(--ink)}
+.f .due{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:0 12px}
+.f .ck{display:flex;gap:11px;align-items:center;color:var(--ink)}.f .ck input{width:22px;min-height:22px;flex:none;margin:0;accent-color:var(--ott)}
+nav{position:fixed;inset:auto 0 0;background:#070408;border-top:1px solid var(--lin);display:flex;justify-content:center;padding:5px 6px 9px;z-index:2}
+nav button{flex:1;max-width:130px;padding:8px 0 4px;font-size:14px;font-weight:400;color:var(--soft);background:none;display:grid;justify-items:center;gap:3px;position:relative}
+nav svg{width:24px;height:24px;stroke-width:1.3}nav [aria-current=page]{color:var(--ott)}
+nav em{position:absolute;top:2px;left:calc(50% + 7px);background:#8d1c3a;color:#fff;border-radius:99px;min-width:19px;font:500 13px/19px Jost,sans-serif;padding:0 4px}
+#msg{position:fixed;inset:auto 20px 94px;max-width:480px;margin:auto;background:#241033;border-left:2px solid var(--ott);padding:14px 16px;z-index:3;box-shadow:0 8px 30px #000}
+.sola{max-width:460px;margin:auto}.eroe{position:relative;height:300px;margin:-66px -20px 0;z-index:-1;-webkit-mask:linear-gradient(#000 55%,#0000);mask:linear-gradient(#000 55%,#0000)}.eroe img{width:100%;height:100%;object-fit:cover;object-position:50% 30%;display:block}.eroe+h2{margin-top:-52px;font-size:42px}
+.link{width:100%;background:none;color:var(--ott);font-weight:400;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:5px}
+.guide{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px}
+.g{padding:0 22px 24px}.g>p:first-child{padding-top:18px}.g .fig{height:200px;display:flex;align-items:center;justify-content:center;gap:18px;margin:0 -22px 20px;padding:18px 26px;background:linear-gradient(120deg,#4d0d20cc,#241033cc)}.g .fig .gr{width:84px;height:84px;color:var(--ott);stroke-width:.9}.g .fig .lati{width:100%;max-width:280px}.g .fig .cifra{font:400 136px/1 var(--tit);color:var(--ott)}.g h3{font-size:30px}.g p{font-size:18px;color:#cfc2c7}
+.punti{display:flex;gap:6px;justify-content:center;margin:20px 0}.punti i{width:26px;height:1px;background:#ffffff33}.punti .q{background:var(--ott);height:2px}
+.coppia{display:flex;gap:10px}.coppia button{flex:1;min-height:56px;font-size:18px}
+/* Telefoni: tocco pulito, spazio per la barra di sistema, schermi stretti e bassi */
+html{-webkit-text-size-adjust:100%}body{-webkit-tap-highlight-color:transparent}button,label{touch-action:manipulation}nav{padding-bottom:calc(9px + env(safe-area-inset-bottom))}
+@media(max-width:359px){main,.in{padding-inline:14px}.mazzo,.sub{margin-inline:-14px;padding-inline:14px}.eroe{margin-inline:-14px}h1{font-size:20px}h2{font-size:31px}.eroe+h2{font-size:35px}#saldo{gap:8px}#saldo .cre b{font-size:21px}.chi h3{font-size:27px}nav button{font-size:13px}.fiches{gap:4px}}
+@media(max-height:620px){.foto{height:225px}.eroe{height:230px}}
+@media(max-height:500px){.foto{height:220px}.eroe{height:200px}nav button{grid-auto-flow:column;align-items:center;gap:7px;padding:4px 0}}
+/* Aspetto da app: niente selezione né rimbalzi, barre fisse, schermate a tutta altezza */
+html{overscroll-behavior:none}body{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}input{user-select:text;-webkit-user-select:text}
+button,input,select{border-radius:12px}.card,#dice{border-radius:20px}.lati span{border-radius:14px}#msg{border-radius:12px;border-left:0;border:1px solid var(--lin)}
+.marca{display:flex;align-items:center;gap:11px;flex:none}.marca i,.vuoto i,#avvio i,.eroe{background:var(--icona) center/cover}.marca i{width:38px;height:38px;border-radius:10px;box-shadow:0 0 0 1px var(--lin)}h1{font-size:21px}
+header{position:sticky;top:0;z-index:4;padding-block:8px;background:linear-gradient(#070408d9,#070408a6);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}header .in{min-height:46px}
+[data-vista=accesso] header,[data-vista=guida1] header{display:none}
+#avvio{position:fixed;inset:0;z-index:20;background:radial-gradient(90% 60% at 50% 42%,#2c0a1c,#070408);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;transition:opacity .55s,transform .55s}#avvio i{width:132px;height:132px;border-radius:30px;box-shadow:0 24px 60px #000;animation:nasce .8s cubic-bezier(.2,.9,.3,1)}#avvio b{font-size:34px}#avvio.via{opacity:0;transform:scale(1.06);pointer-events:none}@keyframes nasce{from{opacity:0;transform:scale(.82)}}
+.entra{animation:entra .28s ease-out}@keyframes entra{from{opacity:0;transform:translateY(12px)}}
+.testa{display:flex;align-items:center;justify-content:space-between;margin:14px 0 12px}.testa h2{margin:0;font-size:30px}.testa .punti{margin:0}.punti i{width:7px;height:7px;border-radius:9px;transition:.25s}.punti .q{width:22px;height:7px}
+@media(max-width:799px){.mazzo .card{display:flex;flex-direction:column;min-height:max(436px,calc(100dvh - 220px - var(--prova,0px)))}.mazzo .foto{flex:1 1 0;height:auto;min-height:186px}.mazzo .corpo{flex:none}}
+.info{display:grid;gap:0}.mazzo .scelto+.info{display:none}.corpo{padding-top:4px}.date{margin-top:16px}.bar{margin-top:14px;height:3px}
+.prop{min-height:44px;border-radius:99px;padding:6px 16px;font-size:16px;flex:none}.testa{gap:12px}.testa h2{flex:1;white-space:nowrap}#conta{flex:none}.secco{background:linear-gradient(120deg,#6b1229,#38194f);border-radius:20px;padding:18px 20px 20px;margin-bottom:14px}.secco .n{font-size:27px}.secco button{width:100%;margin-top:8px}.dai input{width:104px}.autore{margin:14px 0 0}.autore+.date{margin-top:8px}.passo .m{float:right}
+.lati.piu{display:grid;grid-template-columns:1fr 1fr;gap:8px}.piu span{font:400 18px/1.15 Jost,sans-serif;height:72px;padding:4px 8px;text-align:center;align-content:center}.piu small{font-size:14px;color:#d9c7d0;margin-top:3px}.piu label:nth-child(3) span{background:linear-gradient(#5c4318,#2a1d08)}.piu label:nth-child(4) span{background:linear-gradient(#3c3440,#1b161e)}.piu label:nth-child(3):last-child{grid-column:1/-1}
+.tipo{display:flex;gap:8px;margin-top:16px}.f .tipo label{position:relative;flex:1;margin:0;cursor:pointer}.tipo input{position:absolute;inset:0;opacity:0;height:100%;margin:0}.tipo span{display:grid;place-items:center;height:50px;border-radius:12px;border:1px solid var(--lin);color:var(--ink)}.tipo input:checked+span{border-color:var(--ott);color:var(--ott)}.tipo input:focus-visible+span{outline:1px solid var(--ott);outline-offset:3px}.risp{display:none}form:has([value=piu]:checked) .risp{display:block}
+.vuoto{text-align:center;padding:60px 20px}.vuoto i{display:block;width:96px;height:96px;border-radius:24px;margin:0 auto 18px}
+.eroe{height:min(44vw,210px);width:min(44vw,210px);margin:26px auto 18px!important;border-radius:44px;box-shadow:0 26px 60px #000;-webkit-mask:none;mask:none;z-index:0}.eroe+h2{margin:0;text-align:center;font-size:34px}
+[data-vista=guida1]{padding-bottom:20px}[data-vista=guida1] .sola{min-height:calc(100dvh - 40px - var(--prova,0px));display:flex;flex-direction:column}[data-vista=guida1] .sola .card{flex:1;display:flex;flex-direction:column}[data-vista=guida1] .g .fig{flex:1;min-height:180px}
+nav{background:#070408e0;-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}nav button{transition:color .2s}nav button:active svg{transform:scale(.86)}nav svg{transition:transform .15s}
+.fiches span{font-size:22px}.fiches input:checked+span{font-size:28px}.fiches{gap:6px}
+@media(max-width:374px){.testa h2{font-size:25px}.prop{padding:6px 13px}.marca h1{font-size:18px}.marca{gap:8px}.marca i{width:32px;height:32px}}
+#msg{inset:calc(70px + var(--prova,0px)) 16px auto;text-align:center;z-index:8}
+@media(max-width:345px){#conta{display:none}.marca h1{font-size:16px}#saldo .cre{font-size:14px}#saldo .cre b{font-size:19px}}
+[hidden]{display:none!important}
+:root:has(#demo){--prova:54px}#demo{background:#000;color:var(--soft);padding-block:5px;position:relative;z-index:1}#demo .in{display:flex;gap:10px;align-items:center;font-size:14px}#demo select{width:auto;flex:none;margin-left:auto;min-height:44px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.voti{margin-top:12px;border-top:1px solid var(--lin)}.voti summary,.voti .capo{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:46px;cursor:pointer;list-style:none;color:var(--soft);font-size:16px}.voti summary::-webkit-details-marker{display:none}.voti summary::after{content:"Mostra";color:var(--ott)}.voti[open] summary::after{content:"Chiudi"}.voti .capo{cursor:default}.voti .capo button{min-height:44px;padding:6px 16px;font-size:16px;flex:none}
+.voti ul{list-style:none;margin:0;padding:0 0 6px}.voti li{display:flex;justify-content:space-between;gap:12px;padding:7px 0;font-size:16px}.voti li b{font-weight:500}.voti li span{color:var(--soft);text-align:right}.voti li.io b{color:var(--ott)}.r .voti{flex:1 1 100%;margin-top:0;border-top:0}
+.patti ol{margin:4px 0 0;padding:0;list-style:none}.patti li{padding:13px 0;border-bottom:1px solid var(--lin)}.patti li b{display:block;font:400 21px/1.2 var(--tit);color:var(--ott);margin-bottom:3px}.patti .ck{margin-top:18px}
+.r.vinto,.r.perso{border:0;border-radius:18px;padding:14px 18px;margin-bottom:10px}.r.vinto{background:linear-gradient(110deg,#5c4318,#1d1208)}.r.perso{background:linear-gradient(110deg,#5c1024,#1a0810)}.r.vinto .n{font-size:36px;color:#f0cf86}.r.perso .n{font-size:36px;color:#ee8ba3}
+#festa{position:fixed;inset:0;z-index:12;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;overflow:hidden;background:radial-gradient(80% 55% at 50% 40%,#5a3c0f,#1a0d06 62%,#070408);animation:entra .35s}#festa.perso{background:radial-gradient(80% 55% at 50% 40%,#560e22,#1a0710 62%,#070408)}
+#festa canvas{position:absolute;inset:0;width:100%;height:100%}#festa>:not(canvas):not(.raggi){position:relative}#festa .raggi{position:absolute;width:170vmax;height:170vmax;left:50%;top:40%;margin:-85vmax;background:repeating-conic-gradient(#f0cf8617 0 7deg,#0000 7deg 20deg);-webkit-mask:radial-gradient(#000,#0000 55%);mask:radial-gradient(#000,#0000 55%);animation:gira 70s linear infinite}#festa.perso .raggi{display:none}@keyframes gira{to{transform:rotate(1turn)}}
+#festa h2{font-size:40px;margin:0}#festa .tanto{font:400 clamp(96px,32vw,170px)/1 var(--tit);color:#f0cf86;margin:6px 0 0;text-shadow:0 0 50px #f0cf8680;animation:nasce .7s cubic-bezier(.2,.9,.3,1.3)}#festa.perso .tanto{color:#ee8ba3;text-shadow:0 0 50px #a82a4c}#festa .tanto+p{margin:0 0 22px;color:#d9c7b0;font-size:18px}#festa blockquote{margin:0 0 6px;font:400 25px/1.2 var(--tit);max-width:400px;text-wrap:balance}#festa .m{color:#cdbfc4;max-width:380px}#festa button{margin-top:24px;min-width:220px;min-height:56px;font-size:18px}
+@media(max-height:560px){#festa h2{font-size:28px}#festa .tanto{font-size:76px}#festa .tanto+p{margin-bottom:10px}#festa blockquote{font-size:20px}#festa button{margin-top:12px}}
+.azz{margin-top:18px;padding:14px 14px 16px;border-radius:16px;background:linear-gradient(120deg,#4d0d20,#1c0a16);border:1px solid #a82a4c66}.azz .capo{display:flex;align-items:center;justify-content:space-between;gap:10px}.azz .capo b{font:400 22px/1.1 var(--tit)}.azz .capo button{background:none;color:var(--ott);font-weight:400;font-size:16px;min-height:44px;padding:4px 0;text-decoration:underline;text-underline-offset:4px;flex:none}.azz fieldset{flex-wrap:wrap;gap:8px;margin-top:8px}.azz fieldset label{flex:1 1 40%}.azz fieldset span{display:grid;place-items:center;min-height:48px;padding:6px 10px;border-radius:12px;border:1px solid var(--lin);text-align:center;line-height:1.2;font-size:16px}.azz input:checked+span{border-color:var(--ott);background:#c9a25c26;color:var(--ott)}
+.bivio{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.bivio div{border-radius:12px;padding:10px 8px;text-align:center;font-size:15px;line-height:1.3;background:#3a2608;color:#f0cf86}.bivio div+div{background:#3a0817;color:#ee8ba3}.bivio b{display:block;font:400 34px/1 var(--tit);margin:3px 0}.bivio.grande b{font-size:62px}.bivio.grande div{padding:18px 10px;font-size:17px}
+.parti{text-align:center;font-size:18px;color:var(--soft);margin:18px 0 0}.parti b{display:block;font:400 62px/1 var(--tit);color:var(--ink)}.parti::after{content:"↙      ↘";white-space:pre;display:block;font-size:26px;color:var(--ott);margin-top:4px}
+.passi{list-style:none;margin:0;padding:0;counter-reset:p}.passi li{counter-increment:p;position:relative;padding:12px 0 12px 48px;border-bottom:1px solid var(--lin)}.passi li:last-child{border:0}.passi li::before{content:counter(p);position:absolute;left:4px;top:8px;font:400 34px/1 var(--tit);color:var(--ott)}.spiega{padding:18px 20px 20px;margin-bottom:14px;max-width:640px}.spiega h3{margin-bottom:8px}.spiega p{font-size:17.5px;color:#d9ced2}.spiega b{font-weight:500;color:var(--ink)}
+.puntino{list-style:none;margin:0;padding:0}.puntino li{padding:9px 0 9px 20px;position:relative}.puntino li::before{content:"";position:absolute;left:2px;top:19px;width:7px;height:7px;border-radius:9px;background:var(--ott)}#festa .timbro{margin:14px 0 0;padding:10px 20px;border-radius:14px;border:1px solid #f0cf86;color:#f0cf86;font:400 22px/1.25 var(--tit);max-width:360px}#festa .timbro.perso{border-color:#ee8ba3;color:#ee8ba3}
+.seg{display:flex;gap:11px;align-items:flex-start;margin-top:14px;padding:12px 14px;border-radius:14px;background:linear-gradient(120deg,#3a2608,#1c1206);border:1px solid #c9a25c55;cursor:pointer}.seg input{width:22px;min-height:22px;flex:none;margin:2px 0 0;accent-color:var(--ott)}.seg b{color:var(--ott)}.seg small{display:block;color:#d9ced2;font-size:14px;margin-top:3px;line-height:1.35}
+.avviso{color:#e7b7c3;font-size:14px;margin-top:12px;text-align:center}
+</style></head><body>
+<canvas id="sfondo" aria-hidden="true"></canvas>
+<div id="avvio" aria-hidden="true"><i></i><b class="n">FantaManager</b></div>
+<header><div class="in"><div class="marca"><i></i><h1>FantaManager</h1></div><div id="saldo"></div></div></header>
+<main id="app"></main>
+<nav id="nav" hidden></nav><div id="msg" role="status" hidden></div>
+<style>
+/* Bacco, l'assistente */
+#bacco{position:fixed;left:0;top:0;width:44px;height:150px;margin:-75px 0 0 -22px;z-index:6;padding:0;min-height:0;background:none;border:0;cursor:pointer;touch-action:manipulation;will-change:transform}
+#bacco:active{transform:none}#bacco svg{width:100%;height:100%;overflow:visible;display:block;filter:drop-shadow(0 6px 7px #000a)}
+#bacco .brace{fill:#6b5f63;transition:fill .8s}#bacco.acceso .brace{fill:#ff7a2e;animation:tira 1.6s infinite}#bacco .alone{opacity:0;transition:opacity .8s}#bacco.acceso .alone{opacity:.75}
+@keyframes tira{50%{fill:#ffd06a}}
+#bacco .volto{transform-origin:22px 74px;transition:transform .45s}#bacco .giu{transform:rotate(180deg)}
+#bacco .palp{transform-origin:22px 66px;animation:palp 4.3s infinite}@keyframes palp{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.08)}}
+#bacco .bocca{transform-origin:22px 84px}#bacco.parla .bocca{animation:parla .24s infinite alternate}@keyframes parla{from{transform:scaleY(.35)}to{transform:scaleY(1.5)}}
+#fumo{position:fixed;inset:0;width:100%;height:100%;z-index:5;pointer-events:none}
+#dice{position:fixed;left:12px;right:12px;max-width:470px;margin:auto;z-index:7;background:#120a14;border-top:1px solid var(--ott);border-radius:20px;padding:16px 18px 18px;box-shadow:0 18px 50px #000}
+#dice b.n{font-size:25px;color:var(--ott);display:block;margin-bottom:4px}#dice p{margin:0;min-height:50px;font-size:18px;line-height:1.42;padding-right:34px}
+#dice{max-height:calc(100dvh - 176px);overflow-y:auto;overscroll-behavior:contain}#dice .az{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}#dice .az:has(button:nth-child(5)) button{font-size:15.5px;padding:6px 11px;min-height:44px}@media(max-height:620px){#dice p{font-size:16.5px;line-height:1.35}#dice{max-height:calc(100dvh - 140px)}}#dice .az button{flex:1 1 auto;background:#2a1339;color:var(--ink);padding:8px 14px;font-weight:400}#dice .az .si{background:var(--oro);color:#160b06;font-weight:500}
+#dice .x{position:absolute;right:6px;top:8px;width:44px;min-height:44px;padding:0;background:none;color:var(--soft);font-size:26px;font-weight:400}
+#dice form{display:flex;gap:8px;margin-top:10px}.storia{max-height:92px;overflow-y:auto;margin:2px 34px 10px 0;display:flex;flex-direction:column;gap:5px;font-size:15px;line-height:1.35;-webkit-mask:linear-gradient(#0000,#000 14px);mask:linear-gradient(#0000,#000 14px);padding-top:10px}.storia div{padding:6px 11px;border-radius:12px;max-width:88%}.storia .tu{align-self:flex-end;background:#6b1229;color:var(--ink)}.storia .lui{align-self:flex-start;background:#ffffff0d;color:var(--soft)}#dice form button.mic{width:50px!important;padding:0;display:grid;place-items:center;background:#2a1339!important}#dice .mic svg{width:24px;height:24px}#dice .mic.on{background:var(--ott)!important;color:#160b06;animation:ascolta 1s infinite alternate}@keyframes ascolta{to{box-shadow:0 0 0 7px #c9a25c33}}#dice form button{flex:none;width:auto;margin:0;min-height:50px;font-size:17px;background:#6b1229;color:var(--ink);font-weight:400}
+.mira{outline:1px solid var(--ott)!important;outline-offset:5px}
+#bordo{display:none;position:fixed;width:2px;height:2px;pointer-events:none;outline:0!important}#bordo.basso{display:block;bottom:6px;left:50%}#bordo.alto{display:block;top:6px;right:24px}
+</style>
+<button id="bacco" aria-label="Bacco, il tuo assistente: tocca per chiedere aiuto"><svg viewBox="0 0 44 150" aria-hidden="true"><defs><linearGradient id="pc"><stop stop-color="#75696c"/><stop offset=".16" stop-color="#cfc5c0"/><stop offset=".4" stop-color="#fffdf8"/><stop offset=".68" stop-color="#e2d9d2"/><stop offset="1" stop-color="#6c5f64"/></linearGradient><linearGradient id="pf"><stop stop-color="#5b3412"/><stop offset=".2" stop-color="#b9793a"/><stop offset=".42" stop-color="#e6b06c"/><stop offset=".7" stop-color="#b37335"/><stop offset="1" stop-color="#4a290d"/></linearGradient><radialGradient id="pa"><stop stop-color="#ff9a3c"/><stop offset=".4" stop-color="#ff5a1f77"/><stop offset="1" stop-color="#ff5a1f00"/></radialGradient><linearGradient id="pn"><stop stop-color="#3b3436"/><stop offset=".45" stop-color="#a59b99"/><stop offset="1" stop-color="#37302f"/></linearGradient></defs><circle class="alone" cx="22" cy="12" r="25" fill="url(#pa)"/><path d="M10 14h24v98H10z" fill="url(#pc)"/><path d="M10 14l2-9 4-3 5 1 5-2 5 4 3 9-3 4-4-2-5 3-5-3-4 2z" fill="url(#pn)"/><path class="brace" d="M10 13q5 3 9 1t8 1 7-2l-1 6-4-1-5 3-5-3-5 2-3-2z"/><path d="M10 34h24M10 46h24M10 96h24" stroke="#00000012"/><rect x="9.6" y="106" width="24.8" height="41" rx="2.5" fill="url(#pf)"/><path d="M15.4 113.5h1.1M13.6 112.3h1.1M31.1 137.2h1.5M15.1 128.2h0.9M14.0 113.6h0.9M31.3 138.2h1.6M28.4 116.6h1.0M24.4 134.9h1.6M30.2 112.9h1.3M25.4 127.2h0.8M20.9 113.0h1.7M29.9 128.6h1.0M30.9 129.5h1.7M29.5 127.3h1.1M23.8 124.7h0.8M17.0 137.6h0.7M11.1 131.3h0.9M22.3 126.0h1.0M32.9 116.6h1.1M14.7 131.5h0.9M18.2 135.4h1.0M22.8 140.7h0.7M11.4 117.8h1.5M24.2 118.1h1.0M14.1 125.6h0.7M26.0 140.5h1.7M26.9 142.6h0.6M16.6 142.8h1.5M19.4 142.1h1.3M28.8 120.0h0.8M20.2 114.6h1.1M32.1 121.3h0.6M11.0 115.8h1.5M18.3 119.9h0.7M32.6 124.4h0.8M11.4 111.9h0.8M25.6 115.1h0.6M21.3 118.5h1.8M12.8 128.0h1.5M19.4 143.6h1.2M15.6 124.0h0.6M19.7 118.5h1.7M29.1 127.0h0.6M15.9 118.2h0.8M15.3 139.6h0.8M11.2 141.6h1.3" stroke="#5b3412" stroke-width="1" opacity=".55"/><path d="M9.6 106h24.8v1.6H9.6zM9.6 109.6h24.8v.8H9.6z" fill="#d9b266"/><g class="volto"><path d="M12.4 60.2q4-1.6 7.6-.2M31.6 57.2q-4-2-7.4.4" stroke="#2b1a20" stroke-width="1.5" stroke-linecap="round"/><g class="palp"><path d="M12.6 65.4h7.6q-.6 4.6-3.8 4.6t-3.8-4.6zM23.8 65.4h7.6q-.6 4.6-3.8 4.6t-3.8-4.6z" fill="#efe6dc"/><g class="pup"><circle cx="16.4" cy="67.2" r="1.9" fill="#1a0c12"/><circle cx="27.6" cy="67.2" r="1.9" fill="#1a0c12"/></g><path d="M11.8 65.3h8.8M23.4 65.3h8.8" stroke="#1a0c12" stroke-width="1.7" stroke-linecap="round"/></g><path class="bocca" d="M17 82q5 1.8 10.4-2.4-2.6 4.8-6.6 4.4-2.6-.3-3.8-2z" fill="#3a0c18" stroke="#3a0c18" stroke-width=".8" stroke-linejoin="round"/></g></svg></button>
+<div id="bordo"></div><canvas id="fumo" aria-hidden="true"></canvas>
+<div id="dice" role="dialog" aria-label="Bacco" hidden></div>
+<script>{
+// Bacco: si muove, punta con la brace, parla e risponde alle domande sul gioco
+const $=s=>document.querySelector(s),el=$('#bacco'),dice=$('#dice'),fermo=matchMedia('(prefers-reduced-motion:reduce)').matches;
+let x=innerWidth+60,y=innerHeight*.6,a=0,k=.6,mira=null,giro=[],qui=0,parlaT,voce=false,ultimo=0,acceso=false,mx=0,my=0;
+const visto=q=>[...document.querySelectorAll(q)].find(e=>e.getClientRects().length);
+function passo(t){
+  const W=innerWidth,H=innerHeight,on=!dice.hidden;let tx,ty,ta,tk;
+  if(mira&&!mira.isConnected){const n=mira.dataset?.q&&visto(mira.dataset.q);mira=n||null}
+  if(mira){const r=mira.getBoundingClientRect(),sotto=r.top+r.height/2<H*.5,s=r.left+r.width/2>W/2?1:-1,px=Math.max(24,Math.min(W-24,r.left+r.width/2)),py=sotto?Math.min(r.bottom+3,H*.62):Math.max(r.top-3,H*.38);
+    tk=.9;const inc=(sotto?26:154)*s,g=inc*Math.PI/180;tx=px-Math.sin(g)*75*tk;ty=py+Math.cos(g)*75*tk;ta=inc}
+  else if(on){tk=.95;tx=W/2+Math.min(200,W/2-46);ty=dice.getBoundingClientRect().top-62;ta=-10+Math.sin(t/420)*5}
+  else{tk=.58;tx=W-17;ty=H-$('#nav').offsetHeight-66+Math.sin(t/900)*4;ta=Math.sin(t/1300)*7}
+  const f=fermo?1:.11;x+=(tx-x)*f;y+=(ty-y)*f;a+=(ta-a)*f;k+=(tk-k)*f;
+  const b=mira&&!fermo?Math.sin(t/170)*4:0,g=a*Math.PI/180;
+  el.style.transform=`translate(${x-Math.sin(g)*b}px,${y+Math.cos(g)*b}px) rotate(${a}deg) scale(${k})`;
+  const capo=Math.abs(a)>90;el.querySelector('.volto').classList.toggle('giu',capo);
+  // gli occhi seguono il punto indicato, o il dito
+  let ex,ey;if(mira){ex=0;ey=capo?.5:-.5}else{const d=Math.hypot(mx-x,my-y)||1;ex=(mx-x)/d*1.5;ey=(my-y)/d*.6}
+  el.querySelector('.pup').setAttribute('transform',`translate(${ex} ${ey})`);
+  fumo(t,x+Math.sin(g)*68*k,y-Math.cos(g)*68*k);
+  requestAnimationFrame(passo)}
+// Fumo: tante velature leggere che salgono, si torcono e si allargano
+const tela=$('#fumo'),pen=tela.getContext('2d'),velo=document.createElement('canvas');velo.width=velo.height=64;{const c=velo.getContext('2d'),r=c.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,'#e9e0ee');r.addColorStop(.45,'#cdc0d455');r.addColorStop(1,'#cdc0d400');c.fillStyle=r;c.fillRect(0,0,64,64)}
+let nubi=[],prima=0,sporco=false;
+function fumo(t,cx,cy){const dt=Math.min(50,t-prima);prima=t;if(fermo)return;
+  if(acceso&&t-ultimo>38){ultimo=t;nubi.push({x:cx,y:cy,n:t,f:Math.random()*6.3,v:.9+Math.random()*.35})}
+  if(!nubi.length&&!sporco)return;
+  if(tela.width!==innerWidth||tela.height!==innerHeight){tela.width=innerWidth;tela.height=innerHeight}
+  pen.clearRect(0,0,tela.width,tela.height);nubi=nubi.filter(p=>t-p.n<3600);sporco=nubi.length>0;
+  for(const p of nubi){const q=(t-p.n)/3600;p.y-=dt*.052*p.v;p.x+=Math.sin(t/620+p.y/46)*dt*.017*(.3+q*2)+Math.cos(p.f)*dt*.006*q;const r=3.5+q*q*34+q*9;pen.globalAlpha=.2*Math.min(1,q*9)*(1-q)**1.3;pen.drawImage(velo,p.x-r,p.y-r,r*2,r*2)}}
+function accendi(ms){acceso=true;el.classList.add('acceso');clearTimeout(accendi.t);accendi.t=setTimeout(()=>{acceso=false;el.classList.remove('acceso')},ms)}
+setInterval(()=>{if(!document.hidden)accendi(5000)},17000);
+addEventListener('pointermove',e=>{mx=e.clientX;my=e.clientY});addEventListener('pointerdown',e=>{mx=e.clientX;my=e.clientY});
+function punta(q){document.querySelectorAll('.mira').forEach(e=>e.classList.remove('mira'));mira=q?visto(q)||null:null;if(!mira)return;
+  mira.dataset.q=q;mira.classList.add('mira');if(!mira.closest('nav,#bordo'))mira.scrollIntoView({block:'center',inline:'center',behavior:fermo?'auto':'smooth'})}
+// Voce registrata, se la pagina ha le registrazioni (window.vociBacco); altrimenti la voce del telefono
+const suono=new Audio(),muto=()=>{suono.pause();window.speechSynthesis?.cancel()};
+suono.onended=()=>el.classList.remove('parla');
+const nomeVoce=t=>{let h=7;for(let i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))>>>0;return h.toString(36)};
+function sintesi(testo){if(!window.speechSynthesis)return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(testo);u.lang='it-IT';const vv=speechSynthesis.getVoices().filter(v=>/^it/i.test(v.lang)),uomo=v=>/\b(luca|diego|giuseppe|cosimo|riccardo|nicola|gianni|benigno|rinaldo|lisandro|cataldo|calimero)|multilingual.*giuseppe|x-it[cd]\b/i.test(v.name+' '+v.voiceURI),bella=v=>/natural|neural|premium|enhanced|ottimizzat|migliorat|network/i.test(v.name+' '+v.voiceURI),w=vv.filter(uomo).sort((p,q)=>bella(q)-bella(p))[0];if(w)u.voice=w;u.pitch=w?.95:.8;u.rate=.96;speechSynthesis.speak(u)}
+function dillo(testo){muto();if(!window.vociBacco)return sintesi(testo);
+  const n=nomeVoce(testo.replace(/^Ciao .*, sono Bacco!/,'Ciao, sono Bacco!'));suono.src=vociBacco[n]||vociBacco+n+'.mp3';el.classList.add('parla');suono.play().catch(e=>{if(e.name==='NotSupportedError')sintesi(testo)})}
+let storia=[],dialogo=false;const chiedi_=()=>{const q=chiedi.ultima;chiedi.ultima='';return q||''};
+function parla(testo,az,q,campo,detta){
+  punta(q);dice.hidden=false;clearInterval(parlaT);
+  // La conversazione resta sotto gli occhi: le ultime battute sopra, la risposta nuova sotto
+  const mia=chiedi_();if(!mia&&storia.at(-1)?.[1]===testo)storia.pop();if(mia){storia.push(['tu',mia]);storia=storia.slice(-6)}
+  dice.innerHTML='<b class="n">Bacco</b>'+(campo&&storia.length?'<div class="storia"></div>':'')+'<button class="x" data-bacco="via" aria-label="Chiudi">×</button><p></p><div class="az"></div>'+(campo?'<form id="chiedi"><input id="domandaBacco" aria-label="Domanda per Bacco" placeholder="Chiedimi qualcosa" autocomplete="off" enterkeyhint="send" maxlength="120" required>'+(Voce?'<button type="button" class="mic" data-bacco="mic" aria-label="Parla con Bacco"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>':'')+'<button>Chiedi</button></form>':'');
+  const st=dice.querySelector('.storia');if(st){for(const [k,x] of storia){const d=document.createElement('div');d.className=k;d.textContent=x;st.append(d)}st.scrollTop=1e5}
+  if(campo)storia.push(['lui',testo]);
+  const p=dice.querySelector('p'),z=dice.querySelector('.az');p.setAttribute('aria-label',testo);
+  for(const [t,v,si] of [...az,[voce?'Spegni voce':'Voce','voce']]){const b=document.createElement('button');b.textContent=t;b.dataset.bacco=v;if(si)b.className='si';z.append(b)}
+  // riquadro in basso se indica in alto, e viceversa
+  const r=mira&&mira.getBoundingClientRect(),fisso=mira&&mira.closest('nav,header,#bordo'),alto=fisso?!!mira.closest('nav,.basso'):false;
+  dice.style.top=alto?'76px':'auto';dice.style.bottom=alto?'auto':($('#nav').offsetHeight||0)+14+'px';
+  let i=0;el.classList.add('parla');if(fermo)i=testo.length;
+  parlaT=setInterval(()=>{i+=2;p.textContent=testo.slice(0,i);if(i>=testo.length){clearInterval(parlaT);if(suono.paused)el.classList.remove('parla')}},26);
+  if(voce)dillo(window.vociBacco&&detta||testo);if(dialogo&&campo)poiAscolta();
+  parla.ora=[testo,az,q,campo,detta]}
+// Microfono: dove il telefono lo permette si può parlare; altrimenti resta quello della tastiera
+const Voce=window.SpeechRecognition||window.webkitSpeechRecognition;let orecchio=null,attesaT;
+// Finita la risposta riapre il microfono: si parla a turno, finché dici basta o resti in silenzio
+function poiAscolta(){clearInterval(attesaT);const nato=Date.now();attesaT=setInterval(()=>{if(!dialogo||dice.hidden)return clearInterval(attesaT);if(Date.now()-nato<900||!suono.paused||window.speechSynthesis?.speaking||(suono.src&&!suono.ended&&suono.readyState<2&&!suono.error&&Date.now()-nato<4000))return;clearInterval(attesaT);ascolta()},250)}
+function ascolta(){if(!Voce||orecchio)return;muto();clearInterval(parlaT);clearInterval(attesaT);if(parla.ora)dice.querySelector('p').textContent=parla.ora[0];el.classList.remove('parla');const i=$('#domandaBacco'),b=$('#dice .mic');if(!i)return;const o=orecchio=new Voce();o.lang='it-IT';o.interimResults=true;b.classList.add('on');i.value='';i.placeholder='Ti ascolto…';let ok=false;
+  const fine=()=>{orecchio=null;b.classList.remove('on');i.placeholder='Chiedimi qualcosa'};
+  o.onresult=e=>{i.value=[...e.results].map(r=>r[0].transcript).join(' ');if(e.results[e.results.length-1].isFinal){ok=true;const q=i.value;o.stop();if(/^(basta|stop|ciao|chiudi|fine|a posto|ho finito)( cosi| grazie| bacco)*$/.test(N(q))){dialogo=false;return zitto()}setTimeout(()=>chiedi(q),350)}};
+  o.onerror=e=>{fine();if(!i.isConnected||ok||e.error==='aborted')return;dialogo=false;if(e.error==='no-speech')i.placeholder='Tocca il microfono e parla';else{i.placeholder='Usa il microfono della tastiera';i.focus()}};o.onend=()=>{if(orecchio===o)fine()};
+  try{o.start()}catch(e){fine()}}
+function zitto(){dialogo=false;storia=[];clearInterval(attesaT);orecchio?.abort();dice.hidden=true;punta();clearInterval(parlaT);el.classList.remove('parla');giro=[];muto()}
+const vai=t=>()=>{if(!$(`[data-tab=${t}][aria-current]`))$(`#nav [data-tab=${t}]`)?.click()};
+const giri={
+gioca:[['#app .foto','Questa è la persona di cui si parla. Il segno con la tazza dice che i crediti persi contano per i caffè.'],['#app .chi h3','Qui c’è la domanda. Subito sotto trovi le date.'],['#app .bar','La barra mostra come hanno puntato gli altri: viola per il Sì, rosso per il No.'],['#app .lati','Prima mossa: tocca la tua risposta. Dopo ti chiedo quanti crediti rischiare.'],['#app .fiches','Seconda mossa: scegli quanti crediti rischi.'],['#app [data-f=punta] .dopo>button','Ultima mossa: conferma qui. Attento, una volta votato non si cambia più.'],['#app .seg','E se vuoi: segui la mia proiezione. Se ci azzecco vinci il doppio, se sbaglio perdi 50 punti.'],['#app .voti','Qui ci sono i voti. Tra i giocatori sono anonimi: si vede un soprannome, mai il nome.'],['.prop','Hai un’idea? Da qui proponi un pronostico tuo e decidi la puntata minima.'],['#saldo .cre','Questi sono i crediti che ti restano.']],
+nuovo:[['#app [name=domanda]','Scrivi la domanda.'],['#app .tipo','Sì o No, oppure fino a quattro risposte: comodo per indovinare i tempi.'],['#app [name=chiusura]','Decidi le date.'],['#app [name=minimo]','Se è una sfida difficile, alza la puntata minima.']],
+classifica:[['.podio','Il podio: chi ha più crediti sta al centro. Si aggiorna ogni lunedì.'],['.r.io','Questo sei tu.']],
+azzardo:[['#az1','L’azzardo vale solo se devi dei caffè a qualcuno. Li metti in gioco insieme a un pronostico: se indovini spariscono, se sbagli raddoppiano.'],['#az2','Si fa dalla pagina Gioca. Scegli la risposta, poi i crediti, poi il debito da rischiare. Ti chiedo conferma due volte, così non parte per sbaglio.'],['#az3','Ecco un esempio. Devi due caffè a Giulia: se vinci non le devi più niente, se perdi gliene devi quattro.'],['#az4','Se il pronostico viene annullato, o non c’è una vera sfida, il debito resta com’era.'],['#az5','Non sei mai obbligato. E c’è un limite: al massimo cinque caffè per volta.'],['#az6','E poi c’è lo sconto automatico: se vinci contro una persona a cui devi un caffè, gliene devi uno in meno.']],
+caffe:[['#app .bar','Quando la barra si riempie devi un caffè. Ogni 50 crediti persi, uno.'],['#invitoAzz','Qui ti giochi i caffè che devi: se vinci spariscono, se perdi raddoppiano.'],['[data-stato=offerto]','Hai offerto il caffè? Toccalo qui, oppure dillo a me e lo scalo io.'],['[data-stato=ricevuto]','Te l’hanno offerto? Conferma qui o dimmelo, e siete pari.']],
+avvisi:[['#app .r','Qui trovi vincite, sconfitte e nuovi pronostici. I nuovi hanno il bordo colorato.']],
+gestione:[['[data-sub=manager]','Parti da qui: aggiungi un manager o un collega, solo se ti ha detto sì.'],['[data-sub=colleghi]','Qui inviti i colleghi. Premi Copia invito e incollalo su WhatsApp.'],['[data-sub=richieste]','Qui decidi quanti crediti dare a chi li chiede.'],['[data-sub=esiti]','Quando sai com’è andata, segna l’esito qui. Ai conti penso io.']],
+guida:[['#app .card','Queste sono le regole. Le ritrovi sempre dal punto di domanda in alto.']],
+menu:[['#nav [data-tab=gioca]','Gioca: qui ci sono i pronostici.'],['#nav [data-tab=classifica]','Classifica: chi sta vincendo.'],['#nav [data-tab=caffe]','Caffè: chi ne deve uno a chi.'],['#nav [data-tab=avvisi]','Avvisi: le novità. Il numero rosso dice quante sono.'],['#saldo button','E qui rileggi le istruzioni quando vuoi.']]};
+const pag=()=>$('#az1')?'azzardo':$('#app [data-f="pronostico+"]')?'nuovo':$('#nav [aria-current]')?.dataset.tab||($('#saldo button')?'guida':'');
+function avanti(){let g;while((g=giro[qui])&&!visto(g[0]))qui++;
+  if(!g){giro=[];return parla('Fatto. Se ti serve ancora una mano, toccami.',[['Altro aiuto','aiuto',1],['Chiudi','via']])}
+  qui++;parla(g[1],[['Avanti','avanti',1],['Basta così','via']],g[0])}
+function tour(n){giro=giri[n]||[];qui=0;avanti()}
+const perche='Perché Bacco, tabacco e Venere riducono l’uomo in cenere. E io di cenere me ne intendo.';
+const risposte=[
+[/perch.*(bacco|chiam|nome)|(bacco|chiam|nome).*perch|venere|cenere/,perche],
+[/(vot|punt|scomm)\w* (anche )?su (di me|me stess)/,'Sì. Se la domanda parla di te, puoi votare anche tu.'],
+[/su di me|mettimi|mettermi|in gioco/,'Se vuoi, gli altri possono puntare anche su di te. Tocca qui: in fondo alle istruzioni trovi Mettiti in gioco.','#saldo button'],
+[/collegh/,'Si può puntare anche sui colleghi che hanno detto sì, da 10 a 100 crediti. Se la domanda parla di te, puoi votare anche tu.'],
+[/password|accesso|entrare|registr/,'Se hai dimenticato la password chiedi un nuovo invito a chi organizza: ne scegli un’altra e ritrovi i tuoi crediti.'],
+[/sold|eur|pagare|satispay/,'Qui niente soldi: i crediti sono punti. In palio c’è solo qualche caffè.'],
+[/finit|zero|ricaric|senza credit/,'Se finisci i crediti, dopo una settimana ne ricevi 300. Se li vuoi subito, chiedili a chi organizza: ti costano 5 caffè.'],
+[/caff/,'Ogni 50 crediti persi devi un caffè a chi ha indovinato. Li trovi tutti qui.','#nav [data-tab=caffe]'],
+[/cambi|modific|gia votat|ho sbagliat|rivotare|ritirare/,'Una volta votato, il voto è definitivo: non si cambia e non si aggiunge. Scegli con calma.'],
+[/proiezion|prevedi|prevision|segui bacco|conviene segu|secondo te chi|ci azzecc|quanto sei brav|record/,'Faccio una previsione in base ai voti e allo storico. Se la segui e ci prendo vinci il doppio, se sbaglio perdi 50 punti. Te la chiedo dall’app.','#app .lati',vai('gioca')],
+[/propo|nuov|crea|aggiung/,'Tocca Proponi, scrivi la domanda e decidi la puntata minima.','.prop',vai('gioca')],
+[/promemoria|ricord|scad/,'Il giorno prima che chiudano le puntate avviso chi non ha ancora puntato, nell’app e per email.'],
+[/minim/,'Sui manager si parte da 50 crediti. Sui colleghi da 10, e nessuno può puntare più di 100.'],
+[/punt|gioc|scommet|vota|come si fa/,'Tocca la tua risposta, scegli i crediti e conferma. Attento: il voto è definitivo.','#app .lati',vai('gioca')],
+[/vinc|calcol|guadagn/,'Chi indovina si divide tutti i crediti puntati, in proporzione a quanto ha messo.'],
+[/classific|primo|punteggi/,'La classifica è qui. Si aggiorna ogni lunedì, così il voto resta anonimo.','#nav [data-tab=classifica]'],
+[/credit|fiche/,'I tuoi crediti sono sempre scritti qui.','#saldo .cre'],
+[/invit|collega/,'Gli inviti li manda chi organizza, da Gestione.'],
+[/manager|foto|esito/,'Persone, foto ed esiti li gestisce chi organizza, da Gestione.'],
+[/avvis|notific|mail/,'Le novità sono qui e ti arrivano anche per email.','#nav [data-tab=avvisi]'],
+[/istruzion|regol|guida/,'Le istruzioni sono sempre qui.','#saldo button'],
+[/chi sei|bacco|ciao/,'Sono Bacco. Brucio piano, parlo chiaro e ti faccio vedere dove toccare.']];
+// ===== Il cervello di Bacco: capisce la domanda, guarda i dati veri della partita e risponde =====
+const N=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[’']/g,' ').replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
+// Un errore di battitura non lo ferma: riporta le parole lunghe alla più vicina che conosce
+const note='crediti credito pronostico pronostici puntare punto puntata puntate scommessa scommettere classifica posizione caffe avvisi istruzioni regole password account manager collega colleghi invito invitare gestione proporre proponi scadenza scadono risultati esito vincere vince vinci vincita vinco vinto perso guadagno novita consiglio consigli aiuto funzioni funziona sai fare installare schermata icona ricarica battuta barzelletta richieste offrire devono idea domanda'.split(' ');
+const vicina=(a,b)=>{if(Math.abs(a.length-b.length)>1)return false;let i=0;while(i<a.length&&a[i]===b[i])i++;const r=(x,y)=>a.slice(i+x)===b.slice(i+y);return r(1,1)||r(1,0)||r(0,1)||(a[i]===b[i+1]&&a[i+1]===b[i]&&r(2,2))};
+const capisci=t=>N(t).split(' ').map(w=>w.length<5||note.includes(w)?w:note.find(n=>n.length>4&&vicina(w,n))||w).join(' ');
+const P=()=>window.partita?.()||null,uno=l=>l[Math.random()*l.length|0];
+const giorno=d=>{const [a,m,g]=d.split('-');return new Date(a,m-1,g).toLocaleDateString('it-IT',{day:'numeric',month:'long'})};
+const tra=(S,d)=>Math.round((new Date(d)-new Date(S.oggi))/864e5),quando=(S,d)=>{const n=tra(S,d);return n===0?'oggi':n===1?'domani':'il '+giorno(d)};
+const chiE=(S,id)=>S.giocatori.find(g=>g.id===id)?.nome||'un collega',di=(S,p)=>S.manager.find(m=>m.id===p.manager),ris=(p,l)=>p.opzioni.find(o=>o.id===l)?.testo||'';
+const aperti=S=>S.pronostici.filter(p=>p.stato==='aperto'&&S.oggi<=p.chiusura),liberi=S=>aperti(S).filter(p=>!p.mia&&p.minimo<=S.io.crediti).sort((a,b)=>a.chiusura<b.chiusura?-1:1);
+const gradu=S=>S.giocatori.filter(g=>g.stato==='attivo').sort((a,b)=>a.posto-b.posto||a.nome.localeCompare(b.nome)),mioPosto=S=>S.giocatori.find(g=>g.id===S.io.id).posto;
+const elenco=l=>l.length>1?l.slice(0,-1).join(', ')+' e '+l.at(-1):l[0]||'';
+const cr=n=>n===1?'1 credito':n+' crediti',cf=n=>n===1?'un caffè':n+' caffè',corta=p=>'«'+p.domanda+'»',taglia=(t,n=30)=>t.length>n?t.slice(0,n-1).trim()+'…':t;
+// d: testo, v: frase registrata per la voce, b: domande suggerite, q: cosa indicare, tab: pagina da aprire
+const D=(e,t)=>[t||e,'d:'+e];
+function rispondi(r){if(!r)return;if(typeof r==='string')r={t:r};
+  if(r.tab&&P())r.tab==='azzardo'?$('#az1')||apriPagina('azzardo'):vai(r.tab)();if(r.sub)$(`#app [data-sub=${r.sub}]`)?.click();
+  accendi(3500);parla(r.t,(r.b||[D('Cosa sai fare?')]).slice(0,5).map((x,i)=>[x[0],x[1],!i]),r.q,true,r.v)}
+// Porta alla carta giusta e prepara risposta e crediti. La conferma resta sempre a chi gioca
+function prepara(S,p,lato,n,con,seg){vai('gioca')();const f=[...document.querySelectorAll('#app [data-f=punta]')].find(f=>f.dataset.id===p.id);if(!f)return false;
+  f.closest('.card').scrollIntoView({block:'nearest',inline:'center'});const o=lato&&f.querySelector(`[name=lato][value="${lato}"]`);if(o){o.checked=true}
+  if(n){let i=f.querySelector(`[name=crediti][value="${n}"]`);if(!i){const l=document.createElement('label');l.innerHTML=`<input type="radio" name="crediti" value="${n}"><span>${n}</span>`;f.querySelector('.fiches').append(l);i=l.firstChild}i.checked=true}
+  const z=con&&f.querySelector(`[name=azzardo][value="${con}"]`);if(z)z.checked=true;const sg=seg&&f.querySelector('[name=segui]');if(sg)sg.checked=true;
+  if(o)o.dispatchEvent(new Event('change',{bubbles:true}));return con?!!z:seg?!!sg:true}
+const vince=(p,l,n)=>{const m=p.mia,o=p.opzioni.find(o=>o.id===l),su=o.crediti-(m?.lato===l?m.crediti:0)+n,c=p.opzioni.reduce((t,o)=>t+(o.id===l?0:o.crediti-(m?.lato===o.id?m.crediti:0)),0);return c?Math.floor((su+c)*n/su)-n:0};
+// Trova di quale pronostico si parla: per nome della persona, parole della domanda, o l'unico aperto
+function quale(S,t,l){const w=t.split(' ').filter(x=>x.length>3);let best=null,b=0;for(const p of l){const s=new Set((N(p.domanda)+' '+N(di(S,p)?.nome)).split(' ')),n=w.filter(x=>s.has(x)).length+(N(di(S,p)?.nome).split(' ').some(x=>x.length>2&&t.split(' ').includes(x))?1:0);if(n>b){b=n;best=p}}best=best||(l.length===1?l[0]:null)||l.find(p=>p.id===quale.ultimo)||null;if(best)quale.ultimo=best.id;return best}
+function lato(p,t){const w=' '+t+' ';if(p.opzioni[0].id==='si')return / no /.test(w)?'no':/ (si|succede) /.test(w)?'si':'';return p.opzioni.find(o=>w.includes(' '+N(o.testo)+' '))?.id||''}
+const idee=['Finisce la riunione in orario?','Dice «facciamo squadra» prima di venerdì?','Arriva per primo in negozio almeno tre volte questa settimana?','Cambia la vetrina entro fine mese?','Porta la colazione a tutti entro venerdì?','Risponde a un messaggio con un solo emoji entro domani?','Raggiunge l’obiettivo del mese?','Supera i dieci caffè in una settimana?','Racconta la stessa storia due volte in un mese?','Trova le chiavi al primo colpo per tutta la settimana?'];
+const battute=['Il mio medico mi ha detto di smettere. Gli ho risposto che sono io la sigaretta.','Ho provato a fare sport. Dopo due passi ero già in cenere.','Conosco una barzelletta sul fumo, ma svanisce subito.','Sono l’unico qui dentro che si consuma lavorando. O forse no.','Volevo puntare su di me, ma tendo a bruciare tutto.'];
+const cosaSo=[D('Riassumi la situazione','La mia situazione'),D('Su cosa posso puntare?','Trova pronostici'),D('Cosa prevedi?','La proiezione di Bacco'),D('Quanto vinco?','Calcola vincite'),D('Cos’altro sai fare?','Altro')];
+
+// Caffè: Bacco tiene il conto per persona e lo scala quando glielo dici
+const contiCaffe=S=>{const m=(l,k)=>{const o={};for(const c of l)o[c[k]]=(o[c[k]]||0)+c.quanti;return Object.entries(o).map(([id,n])=>({id,n,nome:chiE(S,id)})).sort((a,b)=>b.n-a.n)},io=S.io.id;
+  return{devo:m(S.caffe.filter(c=>c.da===io&&c.stato==='da offrire'),'a'),aspetto:m(S.caffe.filter(c=>c.a===io&&(c.stato==='da offrire'||c.stato==='offerto')),'da'),dichiarati:m(S.caffe.filter(c=>c.a===io&&c.stato==='offerto'),'da')}};
+const persone=l=>elenco(l.map(x=>`${x.n} a ${x.nome}`)),da_=l=>elenco(l.map(x=>`${x.n} da ${x.nome}`));
+const bottoniCaffe=k=>[...k.dichiarati.slice(0,2).map(x=>D('Ho ricevuto il caffè da '+x.nome,'Ricevuto da '+taglia(x.nome,14))),...k.devo.slice(0,2).map(x=>D('Ho pagato il caffè a '+x.nome,'Pagato a '+taglia(x.nome,14))),...k.aspetto.filter(x=>!k.dichiarati.some(y=>y.id===x.id)).slice(0,2).map(x=>D('Ho ricevuto il caffè da '+x.nome,'Ricevuto da '+taglia(x.nome,14)))].slice(0,4);
+function conto(S){const k=contiCaffe(S);return{t:`${k.devo.length?`Devi ancora ${persone(k.devo)}.`:'Non devi caffè a nessuno.'} ${k.aspetto.length?`Ne aspetti ${da_(k.aspetto)}.`:'Nessuno te ne deve.'}${k.dichiarati.length?` ${elenco(k.dichiarati.map(x=>x.nome))} dice di avertelo già offerto: confermi?`:''}`,v:'Ecco il conto dei caffè.',tab:'caffe',b:[...bottoniCaffe(k),D('Cosa sai fare?')]}}
+const numeri={due:2,tre:3,quattro:4,cinque:5,sei:6,sette:7,otto:8,nove:9,dieci:10};
+async function scala(S,t){const k=contiCaffe(S),no=/\bnon\b/.test(t),ric=no||/ricevut|\b(mi|me l|ce l) ?(ha|hanno|a)\b|preso|bevut/.test(t),l=no?k.dichiarati:ric?k.aspetto:k.devo,w=t.split(' ');
+  if(!l.length)return rispondi({t:no?'Nessuno ha segnato un caffè da confermare, quindi il conto è già giusto.':ric?'Non risulta nessun caffè da ricevere.':'Non risulta nessun caffè da offrire: sei in pari.',b:[D('Fammi il conto dei caffè','Conto dei caffè')]});
+  const nominati=[...S.giocatori].filter(g=>N(g.nome).split(' ').some(x=>x.length>1&&w.includes(x))&&g.id!==S.io.id),x=nominati.length?l.find(x=>nominati.some(g=>g.id===x.id)):l.length===1?l[0]:null;
+  if(!x&&nominati.length)return rispondi({t:`Con ${nominati[0].nome} non risulta nessun caffè ${ric?'da ricevere':'da offrire'}.`,v:'Con questa persona non risulta nessun caffè.',b:[...bottoniCaffe(k),D('Fammi il conto dei caffè','Conto dei caffè')]});
+  if(!x)return rispondi({t:ric?'Da chi l’hai ricevuto?':'A chi l’hai pagato?',b:l.slice(0,5).map(x=>D((no?'Non ho ricevuto il caffè da ':ric?'Ho ricevuto il caffè da ':'Ho pagato il caffè a ')+x.nome,x.nome))});
+  const n=/\b(tutti|tutto)\b/.test(t)?x.n:Math.min(x.n,+(t.match(/\d+/)||[])[0]||numeri[w.find(y=>numeri[y])]||1);
+  if(!await agisci('conto',{chi:x.id,verso:no?'negato':ric?'ricevuto':'pagato',quanti:n}))return;
+  const S2=P();if(!S2)return;const k2=contiCaffe(S2),r=(ric?k2.aspetto:k2.devo).find(y=>y.id===x.id)?.n||0;accendi(6000);
+  rispondi(no?{t:`Va bene, ${cf(n)} da ${x.nome} ${n===1?'resta':'restano'} da ricevere. Lo avviso io.`,v:'Va bene, resta da ricevere. Avviso io.',tab:'caffe',b:[D('Fammi il conto dei caffè','Conto dei caffè')]}:
+  {t:`Fatto, ho scalato ${cf(n)}. ${r?`${ric?x.nome+' te ne deve ancora':'A '+x.nome+' ne devi ancora'} ${r}.`:`Con ${x.nome} ${ric?'siete pari':'non hai più debiti'}.`}${ric?'':' Parte un avviso per la conferma.'}`,v:ric?'Fatto, l’ho scalato dal conto.':'Fatto, l’ho scalato dal conto. Ora manca solo la conferma.',tab:'caffe',b:[...bottoniCaffe(k2).slice(0,3),D('Fammi il conto dei caffè','Conto dei caffè')]})}
+// Comandi diretti: Bacco fa, non spiega
+// Domande sempre diverse, costruite con quello che c'è davvero nella partita
+function domande(S){const k=contiCaffe(S),a=aperti(S),g=S.giocatori.filter(x=>x.stato==='attivo'&&x.id!==S.io.id),m=S.manager,p=a.length?uno(a):null,l=[
+  'Quanti crediti ho?','A che posto sono?','Chi è in testa?','Le mie statistiche','Le mie puntate','Riassumi la situazione','Fammi il conto dei caffè','Com’è finita?','Cosa scade?','Il voto è anonimo?','Dammi un’idea per un pronostico','Raccontami una battuta','Come funziona l’azzardo?','Come funziona il gioco?',k.devo[0]&&'Voglio giocarmi il debito','Perché ti chiami Bacco?','Su cosa posso puntare?','Quando mi arrivano altri crediti?',
+  m.length&&`Cosa si dice di ${uno(m).nome}?`,g.length&&`Come va ${uno(g).nome}?`,p&&`Quanto vinco se punto ${p.minimo*2} su ${taglia(p.domanda,46)}`,p&&`Punta ${p.minimo} su ${p.opzioni[0].testo}, ${taglia(p.domanda,46)}`,k.aspetto[0]&&'Chi mi deve un caffè?',S.io.admin&&'Cosa c’è da gestire?',S.io.admin&&'Chi ha votato cosa?'].filter(Boolean).filter(x=>!(domande.viste||[]).includes(x));
+  const s=[];while(s.length<4&&l.length)s.push(l.splice(Math.random()*l.length|0,1)[0]);domande.viste=s;chiedi.ultima='';
+  rispondi({t:'Prova a chiedermi una di queste cose.',b:[...s.map(x=>D(x)),['Altre domande','domande']]})}
+// Azzardo: Bacco lo spiega a parole, poi prepara tutto. La conferma resta a chi gioca
+const spiegaAzz={t:'Se devi dei caffè, puoi giocarteli insieme a un pronostico. Se indovini il debito sparisce, se sbagli raddoppia. Vuoi che te lo spieghi passo per passo?',tab:'azzardo',b:[['Sì, spiegami','giroazz'],D('Voglio giocarmi il debito','Rischia un debito'),D('Fammi il conto dei caffè','Conto dei caffè')]};
+function azzarda(S,t){const k=contiCaffe(S).devo,l=aperti(S).filter(p=>!p.mia),w=t.split(' '),c=N;
+  if(!k.length)return{t:'Adesso non devi caffè a nessuno, quindi non c’è niente da rischiare. Meglio così.',b:[['Spiegami l’azzardo','giroazz'],D('Su cosa posso puntare?')]};
+  if(!l.length)return{t:'Per rischiare un debito serve un pronostico aperto, e adesso non ce n’è.',b:[D('Dammi un’idea per un pronostico','Dammi un’idea')]};
+  const x=k.length===1?k[0]:k.find(x=>c(x.nome).split(' ').some(y=>y.length>1&&w.includes(y)));
+  if(!x)return{t:'Quale debito vuoi rischiare?',b:k.slice(0,5).map(x=>D('Voglio giocarmi il debito con '+x.nome,`${x.n} a ${x.nome}`))};
+  const resto=t.replace(c(x.nome),' '),u=quale.ultimo;quale.ultimo=null;const p=quale(S,resto,l);if(!p)quale.ultimo=u;
+  if(!p)return{t:`Bene, rischi il debito con ${x.nome}. Su quale pronostico?`,v:'Bene. Su quale pronostico?',b:l.slice(0,5).map(p=>D(`Voglio giocarmi il debito con ${x.nome} su ${p.domanda} ${di(S,p)?.nome||''}`,taglia(p.domanda)))};
+  const o=lato(p,resto.replace(c(p.domanda),' ')),max=Math.min(S.io.crediti,p.massimo||1/0);if(max<p.minimo)return{t:'Qui i tuoi crediti non bastano: insieme al debito si puntano sempre anche i crediti.'};
+  if(!o)return{t:`${corta(p)}: cosa rispondi?`,v:'E cosa rispondi?',b:p.opzioni.map(o=>D(`Voglio giocarmi il debito con ${x.nome} su ${p.domanda} ${di(S,p)?.nome||''} ${o.testo}`,o.testo))};
+  if(!prepara(S,p,o,p.minimo,x.id))return{t:'Questo debito è già in gioco, oppure hai già votato qui.',b:[D('Le mie puntate')]};
+  const n=Math.min(x.n,S.io.maxAzzardo);return{t:`Ho preparato tutto: ${ris(p,o)}, con in gioco ${cf(n)} a ${x.nome}. Se vinci non glie${n===1?'lo':'li'} devi più, se perdi aggiungi ${cf(n)}. Conferma tu, due volte.`,v:'Ho preparato l’azzardo. Se vinci il debito sparisce, se perdi raddoppia. Conferma tu, due volte.',q:'#app [data-f=punta][data-id="'+p.id+'"] .dopo>button',b:[['Spiegami l’azzardo','giroazz']]}}
+// Proiezione di Bacco e "segui Bacco"
+function proietta_risposta(S,t){const l=aperti(S).filter(p=>p.proiezione&&!p.mia);if(!l.length)return{t:aperti(S).some(p=>!p.mia)?'Su quelli aperti nessuno ha ancora votato, quindi non ho una proiezione. Appena qualcuno vota ti dico come la vedo.':'Adesso non c’è niente di aperto su cui fare una previsione.',b:[D('Su cosa posso puntare?')]};
+  const p=quale(S,t,l)||l[0],pr=p.proiezione,op=p.opzioni.find(o=>o.id===pr.lato),h=S.io.storico;
+  return{t:`Su ${corta(p)} la maggioranza dà «${op.testo}» (${pr.quota}%). ${h.totali>=3?`Finora ci ho preso ${h.giuste} volte su ${h.totali}.`:'Ho ancora poca storia, quindi è solo un’impressione.'} Se mi segui e ci azzecco vinci il doppio, se sbaglio perdi 50 punti.`,v:'Ecco come la vedo. Se mi segui e ci azzecco vinci il doppio, se sbaglio perdi 50 punti.',b:[D(`Segui Bacco su ${p.domanda} ${di(S,p)?.nome||''}`,'Segui questa'),['Come funziona?','giroseg'],D('Su cosa posso puntare?')]}}
+function seguiBacco(S,t){const l=aperti(S).filter(p=>p.proiezione&&!p.mia);if(!l.length)return rispondi(aperti(S).some(p=>!p.mia)?{t:'Non ho ancora una proiezione: serve che qualcuno abbia già votato.',b:[D('Su cosa posso puntare?')]}:{t:'Adesso non c’è niente di aperto da seguire.',b:[D('Su cosa posso puntare?')]});
+  const p=quale(S,t,l)||(l.length===1?l[0]:null);if(!p)return rispondi({t:'Su quale pronostico vuoi seguirmi?',b:l.slice(0,5).map(p=>D(`Segui Bacco su ${p.domanda} ${di(S,p)?.nome||''}`,taglia(p.domanda)))});
+  if(!prepara(S,p,p.proiezione.lato,p.minimo,null,true))return rispondi({t:'Non riesco ad aprire quella carta. Riprova dalla pagina Gioca.',tab:'gioca'});
+  const op=p.opzioni.find(o=>o.id===p.proiezione.lato);rispondi({t:`Ho messo la mia risposta, «${op.testo}», e attivato Segui Bacco. Scegli i crediti e conferma due volte. Se ci azzecco vinci il doppio, se sbaglio −50.`,v:'Ho attivato Segui Bacco. Scegli i crediti e conferma. Se ci azzecco vinci il doppio, se sbaglio meno cinquanta.',q:'#app [data-f=punta][data-id="'+p.id+'"] .dopo>button',b:[['Come funziona?','giroseg']]})}
+async function invita(S,q){const n=q.replace(/^\s*(per favore\s+)?invita(re)?\s+/i,'').replace(/^(il |la |un |una )?(mio |mia )?(collega\s+)/i,'').replace(/\s+(al|nel) (gioco|fantamanager).*$/i,'').trim().slice(0,40),prima=new Set(S.giocatori.map(g=>g.id));
+  if(!await agisci('giocatore+',{nome:n}))return;const g=P()?.giocatori.find(g=>!prima.has(g.id));if(!g)return;vai('gestione')();$('#app [data-sub=colleghi]')?.click();rispondi.invito=g.id;
+  rispondi({t:`Ho preparato l’invito per ${g.nome}. Toccami Copia e incollalo su WhatsApp.`,v:'L’invito è pronto. Copialo e incollalo su WhatsApp.',b:[['Copia invito','copia'],D('Cosa c’è da gestire?','Da gestire')]})}
+const sa=[
+[/^(?!che |.*(cos|come|spieg|funzion|perche)).*((gioc|risch|scommett|punt|azzard)\w* .*(debit|caffe)|(debit|caffe).*(azzard|risch)|^azzarda\b)/,(S,t)=>azzarda(S,t)],
+[/azzard|debit.*(doppi|raddopp|risch|gioc|scommett)|raddopp|scont\w* (automatic|caffe)/,S=>spiegaAzz],
+[/^(segui|seguo|seguire|seguiamo)\b|voglio seguir|fammi seguir/,(S,t)=>seguiBacco(S,t)],
+[/proiezion|prevision|prevedi|chi (vince|vincer)|secondo te (chi|come)|cosa dici tu|come la vedi|tua opinione|conviene seguir|mi conviene seguir|devo seguir/,(S,t)=>proietta_risposta(S,t)],
+[/quanto ci (azzecc|prend|indovin|becc)|(statistic|percentual|storico|record)\w* (tu|di bacco|dei pronostic|dello storico)|quanto sei brav/,S=>{const h=S.io.storico;return{t:h.totali?`La mia proiezione finora ci ha preso ${h.giuste} ${h.giuste===1?'volta':'volte'} su ${h.totali}.${h.totali<3?' Pochi dati ancora: prendila con le pinze.':''}`:'Non è ancora finito nessun pronostico, quindi non ho una storia da mostrarti.',v:'Ecco il mio record.',b:[D('Cosa prevedi?','Fai una previsione'),D('Su cosa posso puntare?')]}}],
+[/^(?!.*(quant|\bchi\b|devo|deve|devono)).*(caffe.*(pagat|offert|saldat|ricevut|\bdato|portat|preso|bevut)|(pagat|offert|saldat|ricevut|\bdato|portat|preso|bevut).*caffe)|^(ho |l ho )?(pagat|saldat|ricevut)\w*\b/,(S,t)=>{scala(S,t)}],
+[/cont\w* (dei |del |di )?caffe|caffe.*(cont|situazion|riepilog|mancan|ancora)|(chi|cosa) manca|^caffe$|situazion.*caffe/,S=>conto(S)],
+[/^segna (tutti )?(gli )?avvisi|avvisi.*lett/,S=>{agisci('letti').then(()=>rispondi({t:'Fatto, avvisi segnati come letti.'}))}],
+[/^(chiedi|vorrei|voglio|mi servono|dammi).*(altri )?crediti/,S=>S.io.admin?{t:'Organizzi tu, quindi per te vale solo la ricarica dopo una settimana.'}:S.io.chiesto?{t:'La richiesta è già partita. Aspetta la risposta di chi organizza.'}:!S.io.ricaricaIl?{t:'Puoi chiederne altri solo quando li hai finiti.'}:{t:'Chiedo a chi organizza? Ti costano 5 caffè.',b:[['Sì, chiedi','crediti'],['No, aspetto','via']]}],
+[/anonim|chi (ha |hanno )?(votat|puntat|scommess)|cosa ha (votat|puntat)|(ved|sann|scopr|capi)\w* .*(chi|vot|nome|nomi)|rivela|soprannom|privacy/,S=>S.io.admin?{t:'Tra i giocatori il voto è anonimo. Tu puoi toccare Rivela nomi sotto ogni pronostico. Anche il tuo voto, per gli altri, resta anonimo.',tab:'gioca',q:'#app [data-a=rivela]'}:{t:'Il voto è anonimo: gli altri vedono solo un soprannome. I nomi può vederli chi organizza. Se perdi un caffè, tu e chi lo riceve vedete i vostri nomi.',b:cosaSo.slice(0,3)}],
+[/champions|calcio|serie a|partit[ae] di|meteo|che tempo|politic|ricett|notizie/,S=>({t:'Di quello non so niente. Io vivo qui dentro e mi occupo solo del gioco.',b:cosaSo.slice(0,4)})],
+[/come funziona|come si gioca|spiegami (il gioco|tutto|le regole)|regolamento|in cosa consiste|cos e (questo|fantamanager|il gioco)/,S=>({t:'Leggi una domanda su una persona, scegli la risposta e decidi quanti crediti rischiare. Chi indovina si divide i crediti puntati. Ogni 50 persi, offri un caffè.',b:[D('Su cosa posso puntare?','Proviamo'),['Mostrami il menu','menu'],['Leggi le istruzioni','apri:guida']]})],
+[/cosa sono i credit|a cosa servono i credit|quanto valgono|valore/,S=>({t:'Sono punti per giocare. Parti da 500, salgono se indovini e scendono se sbagli. Non valgono soldi.',q:'#saldo .cre',b:[D('Quanti crediti ho?'),D('Come funziona il gioco?')]})],
+[/^(si|ok|certo|dai|va bene|perfetto|vai)$/,S=>({t:'Bene. Dimmi pure cosa ti serve.',b:cosaSo})],
+[/altro sai|altre cose|cos altro|che altro/,S=>({t:'Tengo il conto dei caffè e ti preparo l’azzardo: dimmi «ho pagato il caffè a Giulia» e lo scalo io. Ti faccio la proiezione di un pronostico, ti dico chi è in testa, com’è finito e cosa si dice di una persona. Ti spiego le regole, ti porto alla pagina giusta e ti metto l’app sul telefono.',b:[D('Chi è in testa?'),D('Fammi il conto dei caffè','Conto dei caffè'),D('Com’è finita?','Risultati'),['Spiegami la pagina','pagina'],['Mettimi sul telefono','installa']]})],
+[/cosa sai|cosa puoi|cosa fai|che (cosa )?(sai|puoi|fai)|sai fare|funzioni|come (mi )?(puoi )?aiut|a cosa servi|a che servi|come funzioni|^aiuto$|^aiutami$|help|comandi|cosa posso chiederti|cosa ti posso/,S=>({t:'Guardo la tua partita e ti rispondo. Trovo i pronostici, calcolo quanto vinci, preparo le puntate e tengo il conto dei caffè: se mi dici che hai pagato, lo scalo io. Scrivimi come a un amico.',b:cosaSo})],
+[/^e (con|se|su) |quanto (vinc|guadagn|prend|potrei)|se punt|calcol.*(vinc|punt)|vinco se|vincerei|calcola/,(S,t)=>{const l=aperti(S);if(!l.length)return{t:'Adesso non c’è niente su cui puntare, quindi niente conti da fare.',b:[D('Dammi un’idea per un pronostico','Dammi un’idea')]};
+  const p=quale(S,t,l);if(!p)return{t:'Su quale pronostico faccio il conto?',b:l.slice(0,4).map(p=>D('Quanto vinco su '+p.domanda+' '+(di(S,p)?.nome||''),taglia(p.domanda)))};
+  const n=+(t.match(/\d+/g)||[]).find(x=>+x>=1&&+x<=1e5)||p.mia?.crediti||p.minimo,x=p.opzioni.map(o=>`${o.testo}: ${vince(p,o.id,n)?'circa +'+vince(p,o.id,n):'niente, per ora nessuno dice il contrario'}`).join('. ');
+  return{t:`${corta(p)}, puntando ${n}. ${x}. Cambia se puntano altri.`,v:'Ecco il conto. Può cambiare se puntano altri.',b:[...p.opzioni.slice(0,3).map(o=>D(`Punta ${Math.max(n,p.minimo)} su ${o.testo} ${p.domanda} ${di(S,p)?.nome||''}`,'Punta su '+taglia(o.testo,16))),D(`Quanto vinco se punto ${n*2} ${p.domanda}`,'E con '+n*2+'?')]}}],
+[/^(vorrei |voglio |fammi )?(punt|scommett|metti|vota|gioca)\w* .*(\d| si\b| no\b)|^(punta|vota) /,(S,t)=>{const l=aperti(S).filter(p=>!p.mia);if(!l.length)return{t:aperti(S).length?'Hai già votato su tutto quello che è aperto, e il voto non si cambia.':'Adesso non c’è nessun pronostico aperto.',b:[D('Dammi un’idea per un pronostico','Dammi un’idea')]};
+  const p=quale(S,t.replace(/^(vorrei |voglio |fammi )?\w+ /,''),l),nn=+(t.match(/\d+/)||[])[0]||0;if(!p)return{t:'Su quale vuoi puntare?',b:l.slice(0,4).map(p=>D(t+' '+p.domanda+' '+(di(S,p)?.nome||''),taglia(p.domanda)))};
+  const max=Math.min(S.io.crediti,p.massimo||1/0);if(max<p.minimo)return{t:`Qui servono almeno ${p.minimo} crediti e tu ne hai ${S.io.crediti}.`,v:'Qui i tuoi crediti non bastano.',b:[D('Come ricarico i crediti?')]};
+  const n=Math.min(max,Math.max(p.minimo,nn||p.minimo)),o=lato(p,t.replace(N(p.domanda),' '));if(!prepara(S,p,o,n))return{t:'Non riesco ad aprire quella carta. Riprova dalla pagina Gioca.',tab:'gioca'};
+  if(!o)return{t:'Ti ho portato alla carta giusta. Scegli la risposta.',q:'#app [data-f=punta][data-id="'+p.id+'"] .lati'};
+  return{t:`Ho preparato ${n} su ${ris(p,o)}${nn&&nn!==n?`, perché qui si va da ${p.minimo} a ${max}`:''}. Controlla e conferma tu con il bottone dorato.`,v:'Ho preparato la puntata. Controlla e conferma tu.',q:'#app [data-f=punta][data-id="'+p.id+'"] button',b:[D('Quanto vinco con '+n+' '+p.domanda,'Quanto vinco?')]}}],
+[/(quant|vedi|dimmi|mostra).*(credit|punti)|(credit|saldo).*(ho|mio|miei|rest|riman)|^credit\w*$|^saldo$/,S=>{const g=S.giocatori.find(g=>g.id===S.io.id),i=g?.inGioco||0;return{t:`Hai ${cr(S.io.crediti)}${i?`, più ${i} in gioco`:''}. ${S.io.persi?`Ne mancano ${S.io.perCaffe-S.io.persi} persi al prossimo caffè da offrire.`:''}`,v:'Ecco i tuoi crediti.',q:'#saldo .cre',b:[D('Su cosa posso puntare?'),D('A che posto sono?')]}}],
+[/(arriv|quando).*credit|(ricaric|finit).*credit|credit.*(finit|ricaric|gratis|altri)|senza credit|ricaric|piu credit/,S=>S.io.ricaricaIl?{t:`Il ${giorno(S.io.ricaricaIl)} ne ricevi ${S.io.ricarica} gratis. ${S.io.chiesto?'La tua richiesta è già partita: aspetta la risposta.':`Se li vuoi prima, chiedili a chi organizza: ti costano ${S.io.caffeRicarica} caffè.`}`,v:'I crediti tornano da soli dopo una settimana.',tab:'gioca',q:'#app .secco'}:{t:`Per ora ne hai ${S.io.crediti}. Quando finiscono, dopo una settimana ne ricevi ${S.io.ricarica}. Oppure li chiedi a chi organizza, per ${S.io.caffeRicarica} caffè.`,v:'I crediti tornano da soli dopo una settimana.'}],
+[/chi (e|sta) (in testa|prim|vincendo|davanti)|chi (vince|comanda)$|primo in classifica|podio/,S=>{const l=gradu(S);return{t:l.length<2?'Per ora in gara c’è una persona sola.':`In testa: ${elenco(l.filter(g=>g.posto===1).slice(0,4).map(g=>g.id===S.io.id?'tu':g.nome))}. La classifica si aggiorna ogni lunedì.`,v:'Ecco chi è in testa.',tab:'classifica',b:[D('A che posto sono?'),D('Su cosa posso puntare?')]}}],
+[/posto|posizione|(come|dove) (sono|sto) (messo|messa|in classifica|andando)|sto vincendo|classifica.*(mia|io)|come sto/,S=>{const l=gradu(S),i=mioPosto(S),su=l.filter(g=>g.posto<i).at(-1);return{t:`Sei al posto ${i} su ${l.length}.${su?` Davanti a te c’è ${su.nome}.`:''} La classifica si aggiorna ogni lunedì.`,v:'Ecco la tua posizione.',tab:'classifica',q:'.r.io',b:[D('Su cosa posso puntare?'),D('Le mie statistiche')]}}],
+[/statistic|quante volte|(ho|quanto) (vinto|perso|indovinat)|bravo sono|andamento/,S=>{const f=S.pronostici.filter(p=>p.mia&&p.stato!=='aperto'&&p.stato!=='annullato'),v=f.filter(p=>p.mia.incasso>p.mia.crediti),s=f.reduce((t,p)=>t+p.mia.incasso-p.mia.crediti,0);return{t:f.length?`${f.length===1?'Un pronostico finito':f.length+' pronostici finiti'}, ${v.length?v.length+(v.length===1?' vinto':' vinti'):'nessuno vinto'}. In tutto ${s>=0?'hai guadagnato':'hai perso'} ${cr(Math.abs(s))}.`:'Non hai ancora pronostici finiti. Appena esce un esito, tengo io il conto.',v:'Ecco i tuoi numeri.',b:[D('Com’è finita?','Risultati'),D('A che posto sono?')]}}],
+[/(chi|quant|cosa).*(mi dev|devono).*caffe|caffe.*(ricever|aspett|mi dev)|\bmi dev/,S=>{const l=S.caffe.filter(c=>c.a===S.io.id&&(c.stato==='da offrire'||c.stato==='offerto'));const k=contiCaffe(S);return{t:l.length?`Aspetti ${da_(k.aspetto)}. Quando arriva, dimmelo e lo scalo io.`:'Per ora nessuno ti deve un caffè.',v:'Ecco i caffè che aspetti.',tab:'caffe',b:[...bottoniCaffe({...k,devo:[]}),D('A chi devo un caffè?')]}}],
+[/(devo|dovrei|quant|chi|offr|miei|situazione).*caffe|caffe.*(devo|offr|miei|quant)|debit/,S=>{const l=S.caffe.filter(c=>c.da===S.io.id&&c.stato==='da offrire');const k=contiCaffe(S);return{t:l.length?`Devi ${persone(k.devo)}. Quando hai pagato, dimmelo e lo scalo io.`:'Sei in pari: non devi caffè a nessuno.',v:'Ecco i caffè da offrire.',tab:'caffe',b:[...bottoniCaffe({devo:k.devo,aspetto:[],dichiarati:[]}),D('Chi mi deve un caffè?')]}}],
+[/scad|chiud|ultim[io] giorn|in tempo|entro quando/,S=>{const l=aperti(S).sort((a,b)=>a.chiusura<b.chiusura?-1:1);return{t:l.length?l.slice(0,3).map(p=>`${corta(p)} chiude ${quando(S,p.chiusura)}${p.mia?', hai già puntato':''}`).join('. ')+'.':'Nessuna scadenza: adesso non ci sono puntate aperte.',v:'Ecco le prossime scadenze.',b:l.filter(p=>!p.mia).slice(0,3).map(p=>D('Punta su '+p.domanda+' '+(di(S,p)?.nome||''),taglia(p.domanda))).concat([D('Le mie puntate')])}}],
+[/mie puntate|(cosa|dove|su cosa|quanto) ho puntat|ho in gioco|mie scommesse|miei pronostici/,S=>{const l=S.pronostici.filter(p=>p.stato==='aperto'&&p.mia);return{t:l.length?l.slice(0,4).map(p=>`${p.mia.crediti} su ${ris(p,p.mia.lato)}, ${corta(p)}`).join('. ')+(l.length>4?`. E altre ${l.length-4}.`:'.'):'Non hai puntate in corso.',v:'Ecco le tue puntate.',b:[D('Quanto vinco?'),D('Su cosa posso puntare?')]}}],
+[/dammi.*(idea|domanda|spunto)|idea|idee|spunto|ispir|cosa (posso )?propo|inventa/,S=>{const i=uno(idee);rispondi.idea=i;return{t:i,b:[['Usa questa','usa'],D('Dammi un’altra idea','Un’altra')]}}],
+[/consigli|su cosa|cosa (posso )?(punt|gioc)|dove punt|che (pronostici|scommess)|pronostici (ci sono|apert|nuov)|^pronostic\w*$|cosa c e (di )?apert|trova|su chi/,S=>{const l=liberi(S),a=aperti(S);if(!l.length)return{t:a.some(p=>!p.mia)?'Per quelli che restano i tuoi crediti non bastano. Quando finiscono, dopo una settimana te ne arrivano altri.':a.length?'Hai già puntato su tutto quello che è aperto. Finché non chiudono puoi cambiare idea.':'Adesso non c’è niente di aperto. Proponi tu qualcosa: ti do un’idea?',b:[D('Dammi un’idea per un pronostico','Dammi un’idea'),D('Le mie puntate')]};
+  const max=l.map(p=>({p,r:Math.max(...p.opzioni.map(o=>vince(p,o.id,p.minimo)))})).sort((x,y)=>y.r-x.r)[0];return{t:`${l.length===1?'Ce n’è uno':'Ce ne sono '+l.length} su cui non hai puntato. ${corta(l[0])} chiude prima, ${quando(S,l[0].chiusura)}.${max.r&&max.p!==l[0]?` ${corta(max.p)} al momento paga di più.`:''} Su chi ha ragione non mi sbilancio.`,v:'Ecco i pronostici che ti mancano. Su chi ha ragione non mi sbilancio.',b:l.slice(0,4).map(p=>D('Punta su '+p.domanda+' '+(di(S,p)?.nome||''),taglia(p.domanda)))}}],
+[/risultat|com e finit|come (e|sono) finit|esit[io] (uscit|ultim)|ultimi|chi ha vinto|e finit/,S=>{const l=S.pronostici.filter(p=>p.stato!=='aperto');return{t:l.length?l.slice(0,3).map(p=>`${corta(p)}: ${p.stato==='annullato'?'annullato':ris(p,p.stato)}${p.mia&&p.stato!=='annullato'?`, tu ${p.mia.incasso>=p.mia.crediti?'+':'−'}${Math.abs(p.mia.incasso-p.mia.crediti)}`:''}`).join('. ')+'.':'Non è ancora finito nessun pronostico.',v:'Ecco com’è andata.',b:[D('Le mie statistiche'),D('Su cosa posso puntare?')]}}],
+[/novit|riassum|situazione|riepilog|cosa (mi sono|ho) pers|che (succede|c e)|cosa c e di nuovo|cosa devo fare|aggiorn|avvis\w* (nuov|non lett)/,S=>riassunto(S)],
+[/^invita|invit\w* (un|una|il|la|qualcun)|come (si )?invit|aggiung\w* (un )?(colleg|giocat)/,(S,t)=>S.io.admin?{t:'Scrivi il nome e tocca Invita. Poi Copia invito e lo incolli su WhatsApp.',tab:'gestione',sub:'colleghi',q:'#app [data-f="giocatore+"] input'}:{t:'Gli inviti li manda chi organizza, da Gestione.'}],
+[/(esit|segn).*(mancan|da segn|devo|segn)|da gestire|richieste|chi (non )?(si )?e registrat|inviti/,S=>S.io.admin?gestisci(S):{t:'Persone, foto ed esiti li gestisce chi organizza, da Gestione.'}],
+[/^(portami|vai|apri|mostrami|fammi vedere|andiamo|dov e|dove (e|trovo|sono))\b.*(gioca|pronostic|classific|caffe|avvis|istruz|regol|gestion|propon)/,(S,t)=>{const k=[['classific','classifica'],['caffe','caffe'],['avvis','avvisi'],['istruz|regol','guida'],['gestion','gestione'],['propon','nuovo'],['gioca|pronostic','gioca']].find(x=>new RegExp(x[0]).test(t))[1];if(k==='gestione'&&!S.io.admin)return{t:'Quella pagina è solo per chi organizza.'};apriPagina(k);return{t:'Eccoci. Se vuoi ti spiego come funziona questa pagina.',b:[['Spiegami la pagina','pagina'],D('Cosa sai fare?')]}}],
+[/(esci|esco|uscire|cambi\w* account|disconnett|logout)/,S=>({t:'Il pulsante per uscire è in fondo alle istruzioni.',tab:'guida',q:'#app [data-a=esci]'})],
+[/barzellett|battut|fammi rid|scherz|diverti/,S=>({t:uno(battute),b:[D('Raccontami un’altra battuta','Un’altra'),D('Cosa sai fare?')]})],
+[/come (stai|va$|butta)|tutto bene|che fai di bello/,S=>({t:'Brucio piano, come sempre. Tu piuttosto, vuoi vedere come sei messo?',b:[D('Riassumi la situazione','Sì, dimmi'),D('Raccontami una battuta','Una battuta')]})],
+[/^(grazie|gentilissim|sei (un )?(grande|mitic|forte|bravo|figo|top)|bravo|ottimo|perfetto)/,S=>({t:'Figurati. Quando ti serve, sono qui che fumo.',b:cosaSo.slice(0,2)})],
+[/(stupid|scem|cretin|inutil|idiot|fai schifo|non capisci)/,S=>({t:'Me la prendo con filosofia. Riproviamo: scegli da qui, così non sbaglio.',b:cosaSo})],
+[/^(ciao|buongiorno|buonasera|salve|ehi|hey|ehila|we)\b/,S=>({t:'Ciao! Dimmi cosa ti serve, oppure scegli da qui.',b:cosaSo})],
+[/chi (ti ha|t ha) (creat|fatt|inventat)|sei (un|una) (ia|ai|robot|bot|intelligenza|umano|persona)|sei ver[oa]/,S=>({t:'Sono un personaggio di questa app. Leggo i dati della partita e rispondo alle domande sul gioco. Per il resto ho i miei limiti.',b:cosaSo.slice(0,3)})],
+[/fumar|smett|sigarett|fa male/,S=>({t:'Io sono disegnato. Le mie colleghe vere fanno male davvero.',b:[D('Raccontami una battuta','Una battuta')]})],
+[/che giorno|che data|oggi che/,S=>({t:`Oggi è il ${giorno(S.oggi)}.`,v:'Ecco la data di oggi.',b:[D('Cosa scade?','Scadenze')]})]
+];
+function apriPagina(k){if(k==='guida')$('#saldo button')?.click();else if(k==='azzardo'){vai('caffe')();$('#app [data-tab=azzardo]')?.click()}else if(k==='nuovo'){vai('gioca')();$('.prop')?.click()}else vai(k)()}
+function gestisci(S){const e=S.pronostici.filter(p=>p.stato==='aperto'&&S.oggi>=p.entro),i=S.giocatori.filter(g=>g.stato==='invitato'),r=S.richieste.length,x=[];
+  if(e.length)x.push(`${e.length===1?'C’è un esito':'Ci sono '+e.length+' esiti'} da segnare`);if(r)x.push(r===1?'una richiesta di crediti':r+' richieste di crediti');if(i.length)x.push(`${i.length===1?'manca':'mancano'} da registrare ${elenco(i.map(g=>g.nome).slice(0,4))}`);
+  return{t:x.length?x.join('. Poi ').replace(/^./,c=>c.toUpperCase())+'.':'Tutto in ordine: niente da segnare e nessuna richiesta.',v:'Ecco cosa c’è da gestire.',tab:'gestione',sub:e.length?'esiti':r?'richieste':i.length?'colleghi':'esiti',b:[D('Riassumi la situazione','La mia situazione')]}}
+function riassunto(S){const l=gradu(S),i=mioPosto(S),lb=liberi(S),d=S.caffe.filter(c=>c.da===S.io.id&&c.stato==='da offrire').reduce((t,c)=>t+c.quanti,0),n=S.avvisi.filter(a=>!a.letto).length,x=[`Hai ${cr(S.io.crediti)} e sei al posto ${i} su ${l.length}`];
+  if(lb.length)x.push(`${lb.length===1?'Un pronostico aspetta':lb.length+' pronostici aspettano'} la tua puntata: il primo chiude ${quando(S,lb[0].chiusura)}`);if(d)x.push(`Devi ${cf(d)}`);if(n)x.push(n===1?'Hai un avviso nuovo':`Hai ${n} avvisi nuovi`);
+  return{t:x.join('. ')+'.',v:'Ecco la tua situazione.',b:[lb.length&&D('Su cosa posso puntare?','Vediamo i pronostici'),n&&['Leggi gli avvisi','apri:avvisi'],d&&D('A chi devo un caffè?'),S.io.admin&&D('Cosa c’è da gestire?','Da gestire'),D('Le mie puntate')].filter(Boolean)}}
+// Domande su una persona: pronostici su un manager, oppure punti di un giocatore
+function persona(S,t){const w=t.split(' '),c=n=>N(n).split(' ').some(x=>x.length>2&&w.includes(x)),m=S.manager.find(m=>c(m.nome)),g=S.giocatori.find(g=>g.stato==='attivo'&&c(g.nome));
+  if(m){const l=S.pronostici.filter(p=>p.manager===m.id),a=l.filter(p=>p.stato==='aperto');return{t:`Su ${m.nome} ${l.length?`${l.length===1?`c’è un pronostico ${a.length?'aperto':'già finito'}`:`ci sono ${l.length} pronostici, ${a.length===1?'uno aperto':a.length+' aperti'}`}. ${a.slice(0,2).map(p=>{const tot=p.opzioni.reduce((t,o)=>t+o.crediti,0),o=[...p.opzioni].sort((x,y)=>y.crediti-x.crediti)[0];return corta(p)+(tot?`: per ora vince ${o.testo} con il ${Math.round(o.crediti/tot*100)}%`:': ancora nessuna puntata')}).join('. ')}${a.length?'.':''}`:'non c’è ancora nessun pronostico. Lo proponi tu?'}`,v:'Ecco cosa si dice.',b:a.filter(p=>S.oggi<=p.chiusura).slice(0,3).map(p=>D('Punta su '+p.domanda+' '+m.nome,taglia(p.domanda))).concat([D('Dammi un’idea per un pronostico','Dammi un’idea')])}}
+  if(g){const l=gradu(S);return{t:`${g.nome} è al posto ${g.posto} su ${l.length}.`,v:'Ecco come sta andando.',b:[D('A che posto sono?'),D('Chi è in testa?')]}}}
+function chiedi(q){const t=capisci(q),S=P();
+  chiedi.ultima=q;const w=N(q);if(S?.io.admin&&/^(per favore )?invita(re)? \S/.test(w)&&!/ (un|una|qualcun|altr|collegh|collega|persona)\w*$/.test(w))return invita(S,q);
+  if(/domande (da|che|posso)|cosa (ti )?(posso |potrei )?chieder|suggerisci|esempi/.test(t)&&S)return domande(S);
+  if(/install|scaric|schermata|icona|app sul|sul telefono/.test(t))return installa();
+  if(!S){const r=risposte.find(r=>r[0].test(t));return rispondi(r&&!r[3]?{t:r[1],b:[['Ho capito','via']]}:{t:'Prima devi entrare. Poi guardo la tua partita e ti rispondo su tutto.',b:[['Ho capito','via']],q:'#app form'})}
+  if(risposte[0][0].test(t)&&!/sai|fai/.test(t)){accendi(9000);return rispondi({t:perche,b:cosaSo.slice(0,3)})}
+  const regola=/^(come|perche|cosa (e|sono|vuol|signific|succede)|che (vuol|signific)|spiega|chi puo|posso|si puo)\b/.test(t)&&risposte.slice(1).find(r=>r[0].test(t));
+  const r=sa.find(r=>r[0].test(t));
+  if(r&&!(regola&&sa.indexOf(r)>12&&!/invit|\d|sto|sono|sai|puoi|stai|finit|fai/.test(t)))return rispondi(r[1](S,t));
+  const u=!regola&&persona(S,t);if(u)return rispondi(u);
+  const f=regola||risposte.find(r=>r[0].test(t));if(f){f[3]?.();return rispondi({t:f[1],q:f[2],b:cosaSo.slice(0,3)})}
+  rispondi({t:'Questa non la so ancora. Io mi occupo del gioco: prova con una di queste.',b:cosaSo})}
+function aiuto(){const S=P();if(!S)return parla('Sono Bacco. Per entrare la prima volta servono codice invito, email e una password scelta da te.',[['Ho capito','via',1],['Perché ti chiami Bacco?','nome']],'#app form',true);
+  parla('Dimmi, cosa ti serve?',[['Ipotetiche domande da farmi','domande',1],cosaSo[0],cosaSo[1],D('Fammi il conto dei caffè','Conto dei caffè'),['Spiegami questa pagina','pagina']],null,true)}
+// Installazione: il pulsante del browser sta fuori dalla pagina, quindi Bacco indica il bordo giusto
+const ua=navigator.userAgent,vero=/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1)?'ios':/Android/.test(ua)?'android':'';
+let tel=vero,qi=0,poi=null;
+const passi={
+ios:[['Prima cosa: devi aprirmi con Safari. Se sei dentro WhatsApp o un’altra app, scegli Apri in Safari e torna qui.'],
+['Tocca Condividi, il quadrato con la freccia in su. Se non lo vedi, sta nel menu con i tre puntini.','basso'],
+['Scorri l’elenco e tocca Aggiungi alla schermata Home. Se vedi Apri come app web, lascialo acceso.','basso'],
+[window.FM_API?'Scrivi FantaManager e tocca Aggiungi. La prima volta, dall’icona, metti di nuovo email e password. Poi resti collegato.':'Scrivi FantaManager e tocca Aggiungi. Dall’icona entri già collegato.']],
+android:[['Prima cosa: devi aprirmi con Chrome. Se sei dentro WhatsApp o un’altra app, scegli Apri in Chrome e torna qui.'],
+['Tocca i tre puntini in alto a destra.','alto'],
+['Tocca Aggiungi a schermata Home. Su alcuni telefoni si chiama Installa app.','alto'],
+['Scrivi FantaManager e conferma. Dall’icona entri già collegato.']]};
+function inst(){const l=passi[tel],p=l[qi++],u=qi>=l.length,b=vero&&p[1]||'';$('#bordo').className=b;accendi(3500);
+  parla(p[0],[u?['L’ho fatto','fatta',1]:['Avanti','inst',1],['Più tardi','tardi']],b?'#bordo':null)}
+function installa(){tel=vero;qi=0;if(tel)return inst();$('#bordo').className='';parla('Si fa dal telefono: apri lì il link e te lo spiego sul posto. Se vuoi vedere prima come si fa, che telefono hai?',[['iPhone','ios',1],['Android','android',1],['Chiudi','tardi']])}
+document.addEventListener('click',e=>{
+  if(e.target.closest('#bacco')){accendi(4000);dice.hidden?aiuto():zitto();return}
+  const v=e.target.closest('[data-bacco]')?.dataset.bacco;
+  if(!v){if(e.target.closest('#nav,[data-p],[data-modo]')&&!dice.hidden&&e.isTrusted)zitto();return}
+  if(v.startsWith('d:'))chiedi(v.slice(2));else if(v.startsWith('apri:')){apriPagina(v.slice(5));zitto()}else if(v==='usa'){apriPagina('nuovo');const d=$('#app [name=domanda]');if(!d)return rispondi({t:'Prima chi organizza deve aggiungere qualcuno in gioco.'});d.value=rispondi.idea;parla('L’ho scritta io. Scegli la persona e le date, poi pubblica.',[['Ho capito','via',1]],'#app [name=domanda]')}else if(v==='copia')copiaInvito(rispondi.invito);else if(v==='crediti')agisci('chiedi').then(ok=>ok&&rispondi({t:'Richiesta inviata. Ti avviso quando arriva la risposta.'}));else if(v==='mic'){if(orecchio){dialogo=false;orecchio.stop()}else{dialogo=true;voce=true;ascolta()}}else if(v==='giroazz'){if(!$('#az1')){vai('caffe')();$('#app [data-tab=azzardo]')?.click()}tour('azzardo')}else if(v==='giroseg')parla('Guardo come votano gli altri e com’è andata in passato, e scelgo la risposta più probabile. Se la segui e ci prendo, il tuo guadagno è doppio. Se sbaglio, paghi 50 punti di penalità. È facoltativo, come tutto.',[[...D('Cosa prevedi?','Fammi una previsione'),1],['Chiudi','via']],null,true);else if(v==='domande'){const S=P();S?domande(S):aiuto()}else if(v==='via')zitto();else if(v==='avanti')avanti();else if(v==='aiuto')aiuto();else if(v==='pagina')tour(pag());else if(v==='menu')tour('menu');else if(v==='installa')installa();else if(v==='ios'||v==='android'){tel=v;qi=0;inst()}else if(v==='inst')inst();else if(v==='tardi'||v==='fatta'){if(v==='fatta')segnaInstallata();const d=poi;poi=null;zitto();d?.()}else if(v==='nome'){accendi(9000);parla(perche,[[...D('Cosa sai fare?'),1],['Chiudi','via']],null,true)}
+  else if(v==='voce'){voce=!voce;if(!voce){dialogo=false;muto()}parla(...parla.ora)}
+});
+document.addEventListener('submit',e=>{if(e.target.id!=='chiedi')return;e.preventDefault();e.stopImmediatePropagation();
+  chiedi($('#domandaBacco').value)},true);
+try{speechSynthesis.getVoices()}catch(e){} // Chrome carica l'elenco delle voci solo alla prima richiesta
+window.bacco={telefono:!!vero,daIcona:matchMedia('(display-mode:standalone),(display-mode:fullscreen)').matches||!!navigator.standalone,offri(dopo){poi=dopo||null;accendi(6000);parla('Mettimi sulla schermata Home e mi apri come una vera app. Ti spiego dove toccare?',[['Sì, spiegami','installa',1],['Già fatto','fatta'],['Più tardi','tardi']])},saluta(n){accendi(6000);parla(`Ciao ${n}, sono Bacco! Ti faccio vedere dove toccare?`,[['Sì, fammi vedere','pagina',1],['Faccio da solo','via']])},zitto,
+// All'apertura parla solo se c'è qualcosa di urgente, una volta al giorno
+novita(){const S=P();if(!S||!dice.hidden)return;const u=liberi(S).filter(p=>tra(S,p.chiusura)<=1),e=S.io.admin?S.pronostici.filter(p=>p.stato==='aperto'&&S.oggi>p.entro):[],k=contiCaffe(S).dichiarati;let nuova=false;try{nuova=!localStorage.baccoAzzardo;localStorage.baccoAzzardo='1'}catch(x){}
+  if(nuova&&!k.length)return rispondi({t:'C’è una novità: l’azzardo. Se devi dei caffè puoi giocarteli. Se vinci spariscono, se perdi raddoppiano. Ti spiego come funziona?',b:[['Sì, spiegami','giroazz'],['Più tardi','via']]});
+  if(!u.length&&!e.length&&!k.length)return;try{if(localStorage.baccoOggi===S.oggi+S.io.id)return;localStorage.baccoOggi=S.oggi+S.io.id}catch(x){}
+  if(k.length)rispondi({t:`${k[0].nome} dice di averti offerto ${cf(k[0].n)}. Confermi?`,v:'C’è un caffè da confermare. L’hai ricevuto?',b:[D('Ho ricevuto tutti i caffè da '+k[0].nome,'Sì, ricevuto'),D('Non ho ricevuto il caffè da '+k[0].nome,'Non ancora'),['Più tardi','via']]});
+  else if(u.length)rispondi({t:`${corta(u[0])} chiude ${quando(S,u[0].chiusura)} e non hai ancora puntato.`,v:'C’è un pronostico che sta per chiudere e non hai ancora puntato.',b:[D('Punta su '+u[0].domanda+' '+(di(S,u[0])?.nome||''),'Portami lì'),['Più tardi','via']]});
+  else rispondi({t:`${corta(e[0])} è scaduto: com’è andata?`,v:'C’è un esito da segnare.',b:[D('Cosa c’è da gestire?','Segna l’esito'),['Più tardi','via']]})}};
+requestAnimationFrame(passo);
+}</script>
+<script>{
+const $=s=>document.querySelector(s),meta=n=>{const c=$(`meta[name=${n}]`).content;return c.startsWith('<')?'':c};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+let S,toccato=false,tab='gioca',sub='esiti',gettone='',invito=meta('codice'),modo='registra',passo=-1,occupato=false,foto='',conferma='';
+try{gettone=localStorage.fantaGettone||''}catch(e){}
+// Safari svuota la memoria delle pagine ospitate da Google: la chiave d'accesso resta anche in fondo all'indirizzo, dopo il #, così ricarica e icona sulla Home ritrovano l'account
+const indirizzo=()=>{try{google.script.history.replace(null,{},gettone?'k='+gettone:'')}catch(e){}};
+const daIndirizzo=()=>new Promise(ok=>{try{google.script.url.getLocation(l=>ok((/(?:^|&)k=(\w{20,})/.exec(l.hash)||[])[1]||''));setTimeout(()=>ok(''),2500)}catch(e){ok('')}});
+if(!invito)modo='accedi';
+// Sul sito dell'app le richieste passano da qui; dentro Google da google.script.run
+const remota=async(az,d)=>{let r;try{r=await(await fetch(window.FM_API,{method:'POST',credentials:'omit',body:JSON.stringify({g:gettone,a:az||'',d:d||{}})})).json()}catch(e){throw new Error('Connessione assente. Riprova tra poco.')}if(r.e)throw new Error(r.e);return r.v};
+const chiama=(az,d)=>window.demoApi?window.demoApi(az,d,gettone):window.FM_API?remota(az,d):new Promise((ok,no)=>google.script.run.withSuccessHandler(r=>ok(JSON.parse(r))).withFailureHandler(no).api(gettone,az||'',d||{}));
+const nato=performance.now();let aperto=false;function apri(){if(aperto)return;aperto=true;setTimeout(()=>{const a=$('#avvio');a.classList.add('via');setTimeout(()=>a.remove(),600)},Math.max(0,1100-(performance.now()-nato)))}
+let timer;function dico(t){const m=$('#msg');m.textContent=t;m.hidden=false;clearTimeout(timer);timer=setTimeout(()=>m.hidden=true,Math.max(2200,t.length*70))}
+async function fai(az,d,detto){
+  if(occupato)return false;occupato=true;
+  try{S=await chiama(az,d);if(S.gettone){gettone=S.gettone;invito='';try{localStorage.fantaGettone=gettone}catch(e){}indirizzo()}if(!S.io.guida&&passo<0&&tab!=='guida')passo=0;disegna();if(detto)dico(detto);return true}
+  catch(e){if(/^(Exception: |Error: )?Entra di nuovo/.test(e.message||e)){esci();if(az)dico('Entra di nuovo con email e password.');return false}dico(String(e.message||e).replace(/^(Exception|Error): /,''));return false}
+  finally{occupato=false}
+}
+// Fumo illuminato, calcolato dalla scheda grafica: fa da sfondo e da scena per chi non ha ancora la foto
+const fumi=(()=>{const c=document.createElement('canvas'),gl=c.getContext('webgl',{preserveDrawingBuffer:true});if(!gl)return null;
+  const V='attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}',F=`precision highp float;uniform vec2 r;uniform float t,s,f;
+float h(vec2 p){p=fract(p*vec2(123.34,345.45));p+=dot(p,p+34.345);return fract(p.x*p.y);}
+float n(vec2 p){vec2 i=floor(p),u=fract(p);u=u*u*(3.-2.*u);return mix(mix(h(i),h(i+vec2(1,0)),u.x),mix(h(i+vec2(0,1)),h(i+1.),u.x),u.y);}
+float b(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*n(p);p=mat2(1.6,1.2,-1.2,1.6)*p;a*=.5;}return v;}
+void main(){vec2 u=gl_FragCoord.xy/r,p=vec2(u.x*r.x/r.y,u.y)*2.3+s*7.3;p.y-=t*.035;
+vec2 q=vec2(b(p+t*.02),b(p+vec2(5.2,1.3)-t*.016)),w=vec2(b(p+3.*q+vec2(1.7,9.2)),b(p+3.*q+vec2(8.3,2.8)));
+float d=b(p+3.2*w);d=smoothstep(.28,.86,d);
+float A=exp(-3.*distance(u,vec2(.12,.86))),B=exp(-3.*distance(u,vec2(.95,.7))),C=exp(-5.*distance(u,vec2(.5,.62)));
+vec3 k=vec3(.50,.03,.10)*A*1.75+vec3(.22,.07,.42)*B*1.7+vec3(.86,.55,.24)*C*f;
+gl_FragColor=vec4(k*(d*1.25+.07)+vec3(.022,.012,.026),1.);}`;
+  const P=gl.createProgram();for(const [k,x] of [[gl.VERTEX_SHADER,V],[gl.FRAGMENT_SHADER,F]]){const o=gl.createShader(k);gl.shaderSource(o,x);gl.compileShader(o);gl.attachShader(P,o)}
+  gl.linkProgram(P);if(!gl.getProgramParameter(P,gl.LINK_STATUS))return null;gl.useProgram(P);gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.bindAttribLocation(P,0,'p');const a=gl.getAttribLocation(P,'p');gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,2,gl.FLOAT,false,0,0);
+  const U=k=>gl.getUniformLocation(P,k),ur=U('r'),ut=U('t'),us=U('s'),uf=U('f');
+  return (w,h,t,s,f)=>{if(c.width!==w||c.height!==h){c.width=w;c.height=h}gl.viewport(0,0,w,h);gl.uniform2f(ur,w,h);gl.uniform1f(ut,t);gl.uniform1f(us,s);gl.uniform1f(uf,f);gl.drawArrays(gl.TRIANGLES,0,3);return c}})();
+{const c=$('#sfondo'),x=c.getContext('2d'),fermo=matchMedia('(prefers-reduced-motion:reduce)').matches;let u=-1e9,peso=0,giri=0; // se il telefono fatica, il fumo si ferma
+ 
+  const giro=t=>{if(!document.hidden&&t-u>55){u=t;const t0=performance.now();const w=150,h=Math.round(150*Math.min(2.2,innerHeight/innerWidth))||150;c.width=w;c.height=h;if(fumi){x.globalAlpha=.85;x.drawImage(fumi(w,h,t/1000,2,0),0,0)}const g=x.createLinearGradient(0,0,0,h);g.addColorStop(0,'#07040800');g.addColorStop(1,'#070408d9');x.globalAlpha=1;x.fillStyle=g;x.fillRect(0,0,w,h);peso=peso*.8+(performance.now()-t0)*.2;if(++giri>25&&peso>22)return}if(!fermo&&fumi)requestAnimationFrame(giro)};requestAnimationFrame(giro)}
+// Sagoma in controluce nel fumo, finché non c'è la foto vera
+const scene={};
+function sigillo(t){let s=0;for(const k of t)s=(s*31+k.charCodeAt(0))>>>0;s=s%97/9;
+  if(!scene[t]){const c=document.createElement('canvas');c.width=440;c.height=480;const x=c.getContext('2d');x.fillStyle='#2a0a18';x.fillRect(0,0,440,480);
+    if(fumi)x.drawImage(fumi(440,480,30,s,1.5),0,0);
+    const g=x.createRadialGradient(220,185,20,220,185,190);g.addColorStop(0,'#f0b97a70');g.addColorStop(1,'#f0b97a00');x.fillStyle=g;x.fillRect(0,0,440,480);
+    x.fillStyle='#060307';x.shadowColor='#060307';x.shadowBlur=16;x.beginPath();x.ellipse(220,176,47,65,0,0,7);x.fill();
+    x.beginPath();x.moveTo(191,215);x.lineTo(189,262);x.bezierCurveTo(176,283,92,287,70,330);x.bezierCurveTo(54,365,50,420,46,490);x.lineTo(394,490);x.bezierCurveTo(390,420,386,365,370,330);x.bezierCurveTo(348,287,264,283,251,262);x.lineTo(249,215);x.fill();x.shadowBlur=0;
+    if(fumi){x.globalCompositeOperation='screen';x.globalAlpha=.5;x.drawImage(fumi(440,480,90,s+3,.5),0,0)}
+    scene[t]=c.toDataURL('image/jpeg',.86)}
+  return `<img alt="" src="${scene[t]}">`}
+// Icona dell'app: giacca, cravatta d'oro e fumo al posto della testa
+function stemma(n){const c=document.createElement('canvas');c.width=c.height=n;const x=c.getContext('2d'),P=(d,f)=>{x.fillStyle=f;x.fill(new Path2D(d))},L=(a,b,e,f,...s)=>{const g=x.createLinearGradient(a,b,e,f);s.forEach(([p,k])=>g.addColorStop(p,k));return g};
+  x.scale(n/512,n/512);x.fillStyle='#0b0510';x.fillRect(0,0,512,512);
+  if(fumi){x.drawImage(fumi(512,512,34,4.4,.5),0,0,512,512)}
+  let g=x.createRadialGradient(256,200,60,256,230,370);g.addColorStop(0,'#0000');g.addColorStop(1,'#050207e0');x.fillStyle=g;x.fillRect(0,0,512,512);
+  // fumo chiaro che esce dal colletto
+  if(fumi){const v=document.createElement('canvas');v.width=v.height=512;const y=v.getContext('2d',{willReadFrequently:true}),leggi=(t,s)=>{y.drawImage(fumi(512,512,t,s,1.15),0,0);return y.getImageData(0,0,512,512)};
+    const a=leggi(61,8.1),b=leggi(20,3.3).data,q=a.data;
+    for(let k=0,r=0;r<512;r++)for(let l=0;l<512;l++,k+=4){const u=l/512,w=1-r/512,luce=(Math.exp(-5*Math.hypot(u-.5,w-.62))*.633+.06*Math.exp(-3*Math.hypot(u-.95,w-.7)))*255,D=v=>Math.max(0,Math.min(1,(v/luce-.09)/1.2)),d=D(q[k+1]),e=D(b[k+1]);
+      const alto=(330-r)/330,mezzo=(l-256-Math.sin(r/46)*16*alto)/(62+alto*78+e*62),m=Math.max(0,1-mezzo*mezzo)*Math.min(1,Math.max(0,(330-r)/40))*Math.min(1,r/190),o=Math.max(0,Math.min(1,(d*.8+e*.45-.2)*1.25));
+      const z=Math.max(-1,Math.min(1,(l-256)/130));q[k]=236-(z>0?z*70:0);q[k+1]=218-Math.abs(z)*96;q[k+2]=214+(z>0?z*20:z*66);q[k+3]=255*m**.8*o**1.5}
+    y.putImageData(a,0,0);x.drawImage(v,0,0)}
+  // giacca
+  const G='M-10 522V430C10 372 96 348 176 322L214 300H298L336 322C416 348 502 372 522 430V522Z';x.shadowColor='#000';x.shadowBlur=26;P(G,L(0,320,512,520,[0,'#3a0f20'],[.3,'#120a14'],[.7,'#120a18'],[1,'#2a1444']));x.shadowBlur=0;
+  // camicia e colletto
+  P('M200 304L256 522L312 304L256 330Z',L(200,0,312,0,[0,'#b8a79c'],[.5,'#fff6ea'],[1,'#a797a5']));
+  P('M197 282Q226 306 256 322L222 366Q196 330 190 298Z',L(190,280,250,360,[0,'#d8c8ba'],[1,'#fffaf0']));P('M315 282Q286 306 256 322L290 366Q316 330 322 298Z',L(322,280,262,360,[0,'#b9a9b8'],[1,'#fffaf0']));
+  // cravatta
+  const O=L(222,320,292,522,[0,'#8f6524'],[.35,'#f4dc9c'],[.6,'#c9973f'],[1,'#6f4a17']);P('M236 322H276L286 346L270 372H242L226 346Z',O);P('M243 374H269L296 522H216Z',O);P('M243 374H269L272 384Q256 392 240 384Z','#4a2c0c88');
+  // risvolti
+  P('M190 296L170 324L118 400L166 414L146 440L240 526H256Z',L(120,300,250,520,[0,'#5a1830'],[.5,'#1c0d18'],[1,'#0c0610']));P('M322 296L342 324L394 400L346 414L366 440L272 526H256Z',L(392,300,262,520,[0,'#48246e'],[.5,'#190d22'],[1,'#0c0610']));
+  x.lineWidth=2.2;x.strokeStyle='#d9b26690';for(const d of ['M190 296L170 324L118 400L166 414L146 440L240 526','M322 296L342 324L394 400L346 414L366 440L272 526'])x.stroke(new Path2D(d));
+  return c}
+document.documentElement.style.setProperty('--icona',`url(${stemma(288).toDataURL('image/jpeg',.9)})`);
+const gm=d=>{const [a,m,g]=d.split('-');return new Date(a,m-1,g).toLocaleDateString('it-IT',{day:'numeric',month:'long'})};
+const ic={gioca:'<path d="M4 6l9-3 5 15-9 3zM16 5l5 2-3 9"/>',classifica:'<path d="M7 4h10v6a5 5 0 0 1-10 0zM7 6H3c0 4 2 5 4 5M17 6h4c0 4-2 5-4 5M12 15v4M8 20h8"/>',caffe:'<path d="M4 10h13v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM17 11h2a2 2 0 0 1 0 5h-2M8 3v4M13 3v4"/>',avvisi:'<path d="M6 17V11a6 6 0 0 1 12 0v6l2 1H4zM10 21h4"/>',gestione:'<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>'};
+const icona=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ic[k]}</svg>`;
+const ritratto=(m,p)=>`<div class="foto">${m&&/^data:image\/jpeg;base64,/.test(m.foto)?`<img alt="" src="${esc(m.foto)}">`:sigillo(m?.nome||'?')}${p.caffe?`<span class="tag">${icona('caffe')}In palio</span>`:''}<div class="chi"><p>${esc(m?.nome||'Ritirato')}${m?.incarico?', '+esc(m.incarico):''}</p><h3>${esc(p.domanda)}</h3></div></div>`;
+const nome=id=>S.giocatori.find(g=>g.id===id)?.nome||'?';
+const testo=(p,id)=>p.opzioni.find(o=>o.id===id)?.testo||'';
+
+// Debiti che si possono rischiare: quelli da offrire, meno quelli già in gioco altrove
+const debiti=p=>{const o={};for(const c of S.caffe)if(c.da===S.io.id&&c.stato==='da offrire')o[c.a]=(o[c.a]||0)+c.quanti;for(const q of S.pronostici){const r=q.stato==='aperto'&&q!==p&&q.mia?.azzardo;if(r&&o[r.a])o[r.a]-=r.n}return Object.entries(o).filter(x=>x[1]>0).map(([id,n])=>({id,tot:n,n:Math.min(n,S.io.maxAzzardo),nome:nome(id)}))};
+const quantiCaffe=n=>n===1?'1 caffè':n+' caffè';
+const azzardo=p=>{const l=debiti(p),ora=p.mia?.azzardo;return l.length?`<div class="azz"><div class="capo"><b>Azzardo</b><button type="button" data-tab="azzardo">Come funziona?</button></div><p class="m">Vuoi rischiare anche un debito di caffè?</p><fieldset aria-label="Azzardo"><label><input type="radio" name="azzardo" value="" ${ora?'':'checked'}><span>No, solo crediti</span></label>${l.map(x=>`<label><input type="radio" name="azzardo" value="${esc(x.id)}" ${ora?.a===x.id?'checked':''}><span>${quantiCaffe(x.n)} a ${esc(x.nome)}</span></label>`).join('')}</fieldset><div class="esitoAzz" aria-live="polite"></div></div>`:''};
+// Proiezione di Bacco: previsione in base ai voti e allo storico. Seguirla raddoppia la vincita o costa 50.
+const proietta=p=>{const pr=p.proiezione;if(!pr)return '';const op=p.opzioni.find(o=>o.id===pr.lato),st=S.io.storico;return `<label class="seg"><input type="checkbox" name="segui"><span><b>Segui Bacco</b><small>Prevede «${esc(op.testo)}» (${pr.quota}% dei crediti). Se ci azzecca vinci il doppio, se sbaglia −50. ${st.totali>=3?`Finora: ${st.giuste} su ${st.totali}.`:'Ancora poca storia alle spalle.'}</small></span></label>`;};
+function carta(p){
+  const tot=p.opzioni.reduce((t,o)=>t+o.crediti,0),sino=p.opzioni[0].id==='si',perc=o=>Math.round(o.crediti/tot*100),aperte=p.stato==='aperto'&&S.oggi<=p.chiusura;
+  const chi=S.manager.find(m=>m.id===p.manager),max=Math.min(S.io.crediti,p.massimo||1/0),tagli=[...new Set([p.minimo,p.minimo*2,p.minimo*4,max].filter(n=>n>=p.minimo&&n<=max))].sort((a,b)=>a-b);
+  return `<article class="card">${ritratto(chi,p)}<div class="corpo">
+  ${p.mia?`<p class="mia">Hai votato ${esc(testo(p,p.mia.lato))} con ${p.mia.crediti} crediti.${p.mia.azzardo?` Azzardo: ${quantiCaffe(p.mia.azzardo.n)} a ${esc(nome(p.mia.azzardo.a))}.`:''}${p.mia.segui?' Hai seguito Bacco.':''}</p><p class="m">${aperte?'Il voto è definitivo: ora si aspettano gli altri e l’esito.':'Si aspetta l’esito.'}</p>`
+  :aperte?`${chi?.mio?'<p class="mia">Questa parla di te: puoi votare anche tu.</p>':''}${tagli.length?`<form data-f="punta" data-id="${esc(p.id)}"><div class="passo">${sino?'Secondo te succede?':'Secondo te come va?'}</div><fieldset class="lati ${sino?'':'piu'}" aria-label="Risposta">${p.opzioni.map(o=>`<label><input type="radio" name="lato" value="${o.id}"><span>${esc(o.testo)}${!sino&&tot?`<small>${perc(o)}%</small>`:''}</span></label>`).join('')}</fieldset><div class="dopo"><div class="passo">Quanti crediti punti? <span class="m">${p.massimo?`Da ${p.minimo} a ${p.massimo}`:`Minimo ${p.minimo}`}</span></div><fieldset class="fiches" aria-label="Crediti">${tagli.map((n,i)=>`<label><input type="radio" name="crediti" value="${n}" ${i===0?'checked':''}><span>${n}</span></label>`).join('')}</fieldset><p class="vin" aria-live="polite"></p>${proietta(p)}${azzardo(p)}<p class="avviso">Il voto è definitivo: non si cambia e non si aggiunge.</p><button></button></div></form>`:`<p class="m">Qui servono almeno ${p.minimo} crediti.</p>`}`
+  :'<p class="m">Si aspetta l’esito.</p>'}
+  <div class="info"><p class="m autore">Proposto da ${esc(nome(p.autore))}, ${p.massimo?`puntate da ${p.minimo} a ${p.massimo}`:`puntata minima ${p.minimo}`}</p><p class="date"><span><small>Deve succedere entro</small>${gm(p.entro)}</span><span><small>${aperte?'Puoi puntare fino al':'Puntate chiuse dal'}</small>${gm(p.chiusura)}</span></p>
+  ${!tot?'<p class="m">Nessuno ha ancora puntato: apri tu il gioco.</p>':sino?`<div class="bar">${p.opzioni.map(o=>o.crediti?`<i style="flex:${o.crediti}"></i>`:'<i hidden></i>').join('')}</div><div class="lg"><span>${perc(p.opzioni[0])}% dice Sì</span><span>${100-perc(p.opzioni[0])}% dice No</span></div>`:!aperte?`<p class="m">${p.opzioni.map(o=>`${esc(o.testo)} ${perc(o)}%`).join(', ')}</p>`:''}${voti(p)}</div></div></article>`}
+// Voto anonimo: gli altri vedono soprannomi. Chi organizza vede i nomi veri solo se tocca Rivela nomi
+const voti=p=>{if(!p.quanti)return '';const n=p.quanti===1?'1 voto':p.quanti+' voti';
+  if(S.io.admin){const v=S.nomi?.id===p.id?S.nomi.voti:null;return `<div class="voti"><div class="capo"><span>${n}</span><button type="button" class="v" data-a="${v?'copri':'rivela'}" data-id="${esc(p.id)}">${v?'Nascondi nomi':'Rivela nomi'}</button></div>${v?`<ul>${v.map(x=>`<li><b>${esc(x.nome)}</b><span>${esc(testo(p,x.lato))}, ${x.crediti} crediti${x.azzardo?`, azzardo ${quantiCaffe(x.azzardo)}`:''}</span></li>`).join('')}</ul>`:''}</div>`}
+  return `<details class="voti"><summary>${n}, in anonimo</summary><ul>${p.voti.map(x=>`<li class="${x.mio?'io':''}"><b>${esc(x.nome)}${x.mio?' (tu)':''}</b><span>${esc(testo(p,x.lato))}</span></li>`).join('')}</ul></details>`};
+const riga=p=>{const d=p.mia?p.mia.incasso-p.mia.crediti:0;return `<div class="r"><span><b>${esc(p.domanda)}</b><br><span class="m">${esc(S.manager.find(m=>m.id===p.manager)?.nome||'Ritirato')}. ${p.stato==='annullato'?'Annullato':'Risposta: '+esc(testo(p,p.stato))}</span></span>${p.mia?`<b class="n ${d<0?'meno':''}">${d>0?'+':d<0?'−':''}${Math.abs(d)}</b>`:'<span class="m" style="flex:none">Non hai puntato</span>'}${voti(p)}</div>`};
+// Quanto si vincerebbe con la scelta attuale
+function stima(f){const p=S.pronostici.find(p=>p.id===f.dataset.id),d=new FormData(f),seg=!!d.get('segui'),l=seg&&p.proiezione?p.proiezione.lato:d.get('lato'),n=+d.get('crediti'),v=f.querySelector('.vin'),t=f.querySelector('.dopo>button'),r=debiti(p).find(x=>x.id===d.get('azzardo')),z=f.querySelector('.esitoAzz');
+  if(z)z.innerHTML=r?`<div class="bivio"><div>Se vinci gliene devi<b>${r.tot-r.n}</b>${r.tot>r.n?`${r.n} in meno`:'debito cancellato'}</div><div>Se perdi gliene devi<b>${r.tot+r.n}</b>${r.tot>r.n?`${r.n} in più`:'debito raddoppiato'}</div></div>`:'';delete f.dataset.sicuro;
+  f.classList.toggle('scelto',!!l);t.textContent=l?seg?`Segui Bacco su ${testo(p,l)}`:r?`Punta ${n} e rischia ${quantiCaffe(r.n)}`:`Punta ${n} su ${testo(p,l)}`:'Scegli una risposta';if(!l){v.textContent='';return}
+  const sua=p.opzioni.find(o=>o.id===l).crediti+n,c=p.opzioni.reduce((t,o)=>t+(o.id===l?0:o.crediti),0);let gu=c?Math.floor((sua+c)*n/sua)-n:0;if(seg)gu*=2;
+  v.textContent=c?`Se indovini vinci circa ${gu} crediti${seg?' (il doppio, perché segui Bacco)':''}`:seg?'Per ora nessuno la pensa diversamente — ma segui comunque Bacco':'Per ora nessuno la pensa diversamente'}
+
+const guida=()=>{const n=S.io.perCaffe,gr=k=>icona(k).replace('<svg','<svg class="gr"');return [
+['500 crediti di benvenuto','<span class="cifra">500</span>','Li ricevi appena entri. Se indovini salgono, se sbagli scendono. Sono punti: non valgono soldi.'],
+['Leggi la domanda',`<div style="width:112px;height:150px;overflow:hidden;flex:none">${sigillo('Marco Prova').replace('<img','<img style="width:100%;height:100%;object-fit:cover"')}</div><span class="n" style="font-size:23px">Porta i cornetti alla riunione?</span>`,'Ogni carta è una persona con una domanda: un manager o un collega che ha detto sì. Sotto trovi le date. Se ce n’è più di una, scorri di lato.'],
+['Scegli e punta',`<div class="lati" style="display:flex;gap:10px"><label><input type="radio" checked hidden disabled><span>Sì</span></label><label><span>No</span></label></div>`,'Tocca la risposta: Sì o No, oppure una delle scelte. Decidi quanti crediti rischiare e conferma con il bottone dorato. Attento: una volta votato non si cambia e non si aggiunge.'],
+['Il voto è anonimo','<span class="cifra">?</span>','Gli altri vedono un soprannome e la risposta, mai il tuo nome. I nomi può vederli solo chi organizza e, se c’è un caffè da offrire, chi lo paga e chi lo riceve. Se la domanda parla di te, vedi i voti a favore e contro e puoi votare anche tu.'],
+['Se indovini, vinci',gr('classifica'),'Chi indovina si divide tutti i crediti puntati: più hai messo, più prendi. Se nessuno indovina, o tutti dicono la stessa cosa, i crediti tornano indietro.'],
+['Proponi tu','<span class="cifra">+</span>',`Chiunque può proporre un pronostico: scegli la persona, scrivi la domanda, scegli se rispondere Sì o No o con più risposte e decidi la puntata minima. Sui manager parte da ${S.io.minimo} crediti, sui colleghi da ${S.io.minCollega} e non supera ${S.io.maxCollega}. L’esito lo segna chi organizza.`],
+['Se perdi, paghi in caffè',gr('caffe'),`Ogni ${n} crediti persi devi un caffè a chi ha indovinato. Solo in questo caso voi due vedete i vostri nomi. Quando lo offri segnalo in Caffè: l’altro conferma e siete pari.`],
+['Segui Bacco, o no','<div class="bivio" style="width:100%;max-width:280px;margin:0"><div>Ci azzecca<b>×2</b>vinci il doppio</div><div>Sbaglia<b>−50</b>punti in più</div></div>','Bacco fa una previsione in base a come votano gli altri e a com’è andata in passato. Se la segui e ci prende, vinci il doppio; se sbaglia, perdi 50 punti in più. È una scommessa in più, sempre facoltativa.'],
+['Vinci e scali un caffè','<span class="cifra">−1</span>','Se indovini un pronostico e tra chi ha sbagliato c’è una persona a cui devi un caffè, gliene devi uno in meno. Succede da solo, non devi fare niente.'],
+['L’azzardo','<div class="bivio" style="width:100%;max-width:280px;margin:0"><div>Vinci<b>0</b>caffè</div><div>Perdi<b>×2</b>caffè</div></div>','Devi dei caffè a qualcuno? Quando punti puoi rischiare anche quel debito. Se vinci sparisce, se perdi raddoppia. Lo scegli tu ogni volta: se non tocchi niente, giochi solo i crediti.'],
+['Se finisci i crediti',`<span class="cifra">${S.io.ricarica}</span>`,`Dopo una settimana ne ricevi ${S.io.ricarica} gratis. Se non vuoi aspettare, chiedili a chi organizza: ti costano ${S.io.caffeRicarica} caffè e decide lui quanti dartene.`],
+['Tutto è in basso',['gioca','classifica','caffe','avvisi'].map(icona).join('').replaceAll('<svg','<svg style="width:42px;color:var(--ott);stroke-width:1.1"'),'Gioca, Classifica, Caffè e Avvisi. La classifica si aggiorna ogni lunedì. Le istruzioni restano sotto il punto di domanda in alto. E per ogni dubbio tocca Bacco.']]};
+const pagina=([t,f,x])=>`<article class="card g"><div class="fig" aria-hidden="true">${f}</div><h3>${t}</h3><p>${x}</p></article>`;
+// Condizioni: si accettano una volta sola, prima di tutto il resto
+function condizioni(){document.body.dataset.vista='guida1';$('#nav').hidden=true;$('#saldo').innerHTML='';
+  $('#app').innerHTML=`<div class="sola"><h2>Prima di giocare</h2><form class="card f patti" data-f="accetta"><ol>
+<li><b>È un gioco tra colleghi</b>Serve a ridere insieme. Non ci sono soldi e non è un giudizio sul lavoro di nessuno.</li>
+<li><b>Ti metti in gioco</b>Autorizzi gli altri, a scopo amichevole, a fare pronostici su di te. Potrai vedere i voti a favore e contro di te, e votare anche tu.</li>
+<li><b>In palio ci sono caffè</b>Chi perde crediti offre caffè. Chi ne deve può anche rischiare il debito: se vince sparisce, se perde raddoppia. L’azzardo è sempre una scelta tua.</li>
+<li><b>Il voto è anonimo tra i giocatori</b>Gli altri vedono solo un soprannome. I nomi può vederli chi organizza. E se tra te e un’altra persona c’è di mezzo un caffè, voi due vedete i vostri nomi, per sapere chi offre a chi.</li>
+<li><b>Si gioca con rispetto</b>Niente domande offensive o su salute, famiglia e vita privata.</li>
+<li><b>Puoi ripensarci</b>In fondo alle istruzioni trovi Toglimi dal gioco. Nome, email, foto e voti stanno nel foglio di chi organizza: chiedi a lui per cancellarli.</li></ol>
+<label class="ck"><input type="checkbox" name="consenso" required>Ho letto e accetto</label><button>Accetto e gioco</button></form><button class="link" data-a="esci">Non accetto, esci</button></div>`}
+// Vittoria o sconfitta a tutto schermo, una per ogni esito non ancora visto
+let feste=0;
+function festa(){if($('#festa')||passo>=0||!S?.io.patti)return;const a=S.avvisi.filter(a=>!a.letto&&/^(vinto|perso)\|/.test(a.tipo)).at(-1);if(!a)return;
+  const [t,n,id,ez,en,ea]=a.tipo.split('|'),v=t==='vinto',p=S.pronostici.find(p=>p.id===id),e=document.createElement('div');bacco.zitto();
+  e.id='festa';e.className=t;e.setAttribute('role','dialog');e.setAttribute('aria-label',a.testo);
+  e.innerHTML=`<div class="raggi"></div><canvas aria-hidden="true"></canvas><h2>${v?'Hai vinto':'In cenere'}</h2><div class="tanto">${v?'+':'−'}${esc(n)}</div><p>${+n===1?'credito':'crediti'}</p>${p?`<blockquote>${esc(p.domanda)}</blockquote><p class="m">Risposta giusta: ${esc(testo(p,p.stato))}. ${v?'Avevi ragione.':`Tu avevi detto ${esc(testo(p,p.mia?.lato))}.`}</p>`:''}${ez?`<div class="timbro ${ez}">${ez==='vinto'?`Azzardo vinto: non devi più ${quantiCaffe(+en)} a ${esc(nome(ea))}`:`Azzardo perso: ${quantiCaffe(+en)} in più a ${esc(nome(ea))}`}</div>`:''}<p class="m">${esc((a.testo.match(/((Ti devono|Devi) un caffè|Sei a |Azzardo|Hai vinto contro|[^.«»]* ha vinto contro).*/)?.[0]||'').replace(/ ?Azzardo (vinto|perso):[^.]*\./,''))}</p><button>${v?'Incasso':'Mi rifaccio'}</button>`;
+  document.body.append(e);e.querySelector('button').focus({preventScroll:true});navigator.vibrate?.(v?[30,50,30,50,90]:120);
+  e.querySelector('button').onclick=ev=>{ev.stopPropagation();a.letto='si';e.remove();chiama('visto',{id:a.id}).catch(()=>{});disegna();if(!$('#festa')&&feste){feste=0;setTimeout(()=>offri()||bacco.novita(),600)}};
+  if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+  const c=e.querySelector('canvas'),x=c.getContext('2d'),W=c.width=innerWidth,H=c.height=innerHeight,P=Array.from({length:v?110:70},()=>({x:Math.random()*W,y:v?-Math.random()*H:H*.35+Math.random()*H*.65,s:v?4+Math.random()*7:1.5+Math.random()*3,a:Math.random()*6.3,g:(Math.random()-.5)*.006,w:v?.09+Math.random()*.13:-.02-Math.random()*.05,k:v?['#f0cf86','#c9a25c','#fff3d6','#8652b8','#a82a4c'][Math.random()*5|0]:['#ff7a2e','#8d7f86','#5d5058','#c94a2a'][Math.random()*4|0]}));
+  let u=performance.now();const giro=t=>{if(!e.isConnected)return;const d=Math.min(50,t-u);u=t;x.clearRect(0,0,W,H);
+    for(const q of P){q.y+=q.w*d;q.a+=q.g*d;q.x+=Math.sin(t/700+q.s*3)*.35;if(v&&q.y>H+20)q.y=-20;if(!v&&q.y<-10){q.y=H+10;q.x=Math.random()*W}x.globalAlpha=v?.9:.25+.5*Math.abs(Math.sin(t/500+q.a));x.fillStyle=q.k;
+      if(v){x.save();x.translate(q.x,q.y);x.rotate(q.a);x.scale(1,Math.abs(Math.cos(q.a*1.7))*.9+.1);x.fillRect(-q.s/2,-q.s*.8,q.s,q.s*1.6);x.restore()}else{x.beginPath();x.arc(q.x,q.y,q.s,0,7);x.fill()}}
+    requestAnimationFrame(giro)};requestAnimationFrame(giro)}
+function presenta(){const g=guida(),u=passo===g.length-1;$('#nav').hidden=true;$('#saldo').innerHTML='';
+  $('#app').innerHTML=`<div class="sola"><h2>${passo?'Come si gioca':'Ciao '+esc(S.io.nome)+', ecco come si gioca'}</h2>${pagina(g[passo])}<div class="punti" role="img" aria-label="Passo ${passo+1} di ${g.length}">${g.map((_,i)=>`<i class="${i===passo?'q':''}"></i>`).join('')}</div><div class="coppia">${passo?'<button class="v" data-p="-1">Indietro</button>':''}<button data-p="1">${u?'Ho capito, gioco':'Avanti'}</button></div></div>`}
+
+// I limiti della puntata cambiano tra manager e colleghi
+function limiti(){const f=$('[data-f="pronostico+"]');if(!f)return;const c=S.manager.find(m=>m.id===f.manager.value)?.collega,a=c?S.io.minCollega:S.io.minimo,b=c?S.io.maxCollega:S.io.inizio,i=f.minimo;
+  i.min=a;i.max=b;if(+i.value<a||+i.value>b||!f.dataset.scritto)i.value=a;$('#limiti').textContent=c?`Sui colleghi si gioca leggero: minimo da ${a} a ${b}, e nessuno punta più di ${b}.`:`Più è difficile, più puoi alzarla: da ${a} a ${b}.`}
+// Chi vuole può mettersi in gioco da solo, e uscirne quando vuole
+const mettiti=()=>S.manager.some(m=>m.mio)?`<article class="card g"><p>Sei in gioco: gli altri possono fare pronostici su di te, con puntate fino a ${S.io.maxCollega} crediti.</p><button class="v" data-a="toglimi">${conferma==='toglimi'?'Tocca ancora per confermare':'Toglimi dal gioco'}</button></article>`:`<form class="card f" data-f="mettimi"><p>Vuoi che gli altri facciano pronostici anche su di te? Le puntate vanno da ${S.io.minCollega} a ${S.io.maxCollega} crediti e puoi uscirne quando vuoi.</p><label>Cosa fai (facoltativo)<input name="incarico" maxlength="50"></label><label>Foto (facoltativa)<input type="file" id="foto" accept="image/*"></label><label class="ck"><input type="checkbox" name="consenso" required>Sì, potete puntare su di me</label><button>Mettimi in gioco</button></form>`;
+// Avviso per chi è rimasto senza crediti
+const secco=()=>S.io.ricaricaIl?`<div class="secco"><b class="n">Crediti finiti</b><p>Il ${gm(S.io.ricaricaIl)} ne ricevi ${S.io.ricarica} gratis.${S.io.admin?'':S.io.chiesto?' Hai già chiesto a chi organizza: aspetta la risposta.':` Se li vuoi prima, chiedili a chi organizza: ti costano ${S.io.caffeRicarica} caffè.`}</p>${S.io.admin||S.io.chiesto?'':'<button data-a="chiedi">Chiedi crediti</button>'}</div>`:'';
+const viste={
+guida(){return `<h2>Istruzioni</h2><div class="guide">${guida().map(pagina).join('')}</div>${S.io.admin?`<h2>Per chi organizza</h2><article class="card g"><p>Tutto si fa da <b>Gestione</b>: aggiungi manager e colleghi che hanno detto sì, invita i colleghi, rispondi a chi chiede crediti e, quando sai com’è andata, segna l’esito. Crediti, caffè e avvisi si aggiornano da soli.</p></article>`:''}<h2>Sul telefono</h2><article class="card g"><p>Metti FantaManager sulla schermata Home e aprilo come una vera app. Bacco ti spiega dove toccare.</p>${window.FM_API?'':'<p>Resti collegato: l’indirizzo della pagina contiene la tua chiave personale. Non mandarlo a nessuno, o entra come te. Per annullarla, tocca Esci.</p>'}<button data-bacco="installa">Fammi vedere come</button></article><h2>Mettiti in gioco</h2>${mettiti()}<button class="v" data-a="esci">Esci dal mio account</button>`},
+gioca(){const a=S.pronostici.filter(p=>p.stato==='aperto'),c=S.pronostici.filter(p=>p.stato!=='aperto');
+  return `<div class="testa"><h2>Tu cosa dici?</h2>${a.length>1?`<span class="m" id="conta">1 di ${a.length}</span>`:''}<button class="prop" data-tab="nuovo">+ Proponi</button></div>${secco()}${a.length?`<div class="mazzo">${a.map(carta).join('')}</div>`:`<div class="vuoto"><i></i><p>Nessun pronostico aperto. Proponine uno tu.</p></div>`}${c.length?`<h2>Com’è finita</h2>${c.map(riga).join('')}`:''}`},
+nuovo(){return `<h2>Proponi un pronostico</h2>${S.manager.length?`<form class="card f" data-f="pronostico+"><label>Su chi<select name="manager">${[['Manager',false],['Colleghi',true]].map(([t,c])=>[t,S.manager.filter(m=>m.collega===c)]).filter(x=>x[1].length).map(([t,l])=>`<optgroup label="${t}">${l.map(m=>`<option value="${esc(m.id)}">${esc(m.nome)}</option>`).join('')}</optgroup>`).join('')}</select></label><label>Domanda<input name="domanda" maxlength="140" required placeholder="Raggiunge l’obiettivo del mese?"></label><div class="tipo"><label><input type="radio" name="tipo" value="sino" checked><span>Sì o No</span></label><label><input type="radio" name="tipo" value="piu"><span>Più risposte</span></label></div><div class="risp"><p class="m">Da 2 a 4 risposte. Cambiale come vuoi, lascia vuote quelle che non servono.</p><div>${['Entro una settimana','Entro un mese','Più tardi','Mai'].map((t,i)=>`<label>Risposta ${i+1}<input name="r${i}" maxlength="28" value="${t}"></label>`).join('')}</div></div><div class="due"><label>Puntate fino al<input type="date" name="chiusura" min="${S.oggi}" required></label><label>Entro il<input type="date" name="entro" min="${S.oggi}" required></label></div><label>Puntata minima<input type="number" inputmode="numeric" name="minimo" value="${S.io.minimo}" min="${S.io.minimo}" max="${S.io.inizio}" step="10" required></label><p class="m" id="limiti"></p><label class="ck"><input type="checkbox" name="caffe" checked>Vale per i caffè (${S.io.perCaffe} crediti persi = 1 caffè)</label><p class="m">Solo cose leggere o di lavoro: niente licenziamenti, salute o vita privata.</p><button>Pubblica</button></form>`:'<p>Non c’è ancora nessuno su cui puntare. Manager e colleghi entrano solo se dicono sì.</p>'}`},
+classifica(){const l=S.giocatori.filter(g=>g.stato==='attivo').sort((a,b)=>a.posto-b.posto||a.nome.localeCompare(b.nome)),t=g=>g.crediti==null?'':g.crediti+g.inGioco;
+  const pod=l.length>2?`<div class="podio">${[1,0,2].map(i=>`<div class="p${i+1}"><span class="n">${l[i].posto}</span><b>${esc(l[i].nome)}</b><span>${t(l[i])===''?'':t(l[i])+' crediti'}</span></div>`).join('')}</div>`:'';
+  return `<h2>Classifica</h2>${pod}${l.map((g,i)=>({g,i})).slice(pod?3:0).map(({g,i})=>`<div class="r ${g.id===S.io.id?'io':''}"><b class="n">${g.posto}</b><span><b>${esc(g.nome)}</b></span><b class="n">${t(g)}</b></div>`).join('')}<p class="m">${S.io.admin?'Tu vedi crediti e posizioni in diretta. Gli altri vedono solo le posizioni, aggiornate ogni lunedì, così il voto resta anonimo.':'Le posizioni si aggiornano ogni lunedì e i crediti li vedi solo tu: così nessuno capisce chi ha votato cosa.'}</p>`},
+caffe(){const r=(c,io)=>{return `<div class="r"><span><b>${c.quanti} caffè ${io?'a':'da'} ${esc(nome(io?c.a:c.da))}</b><br><span class="m">${c.stato==='estinto'?'cancellato: ha vinto chi lo doveva':esc(c.stato)+', dal '+gm(c.giorno)}<br>${esc(S.pronostici.find(p=>p.id===c.pronostico)?.domanda||'In cambio di crediti')}</span></span><div>${io&&c.stato==='da offrire'?`<button data-a="caffe" data-id="${esc(c.id)}" data-stato="offerto">L’ho offerto</button>`:''}${!io&&(c.stato==='da offrire'||c.stato==='offerto')?`<button data-a="caffe" data-id="${esc(c.id)}" data-stato="ricevuto">Ricevuto</button>`:''}</div></div>`};
+  const d=S.caffe.filter(c=>c.da===S.io.id),a=S.caffe.filter(c=>c.a===S.io.id);
+  const deb=debiti();return `<h2>Caffè da offrire</h2><p class="m">${S.io.perCaffe} crediti persi = 1 caffè. Verso il prossimo: ${S.io.persi} su ${S.io.perCaffe}.</p><div class="bar"><i style="flex:${S.io.persi}"></i><b style="flex:${S.io.perCaffe-S.io.persi};background:var(--su2);border-radius:5px"></b></div>${d.map(c=>r(c,true)).join('')||'<p>Non devi caffè a nessuno.</p>'}<article class="card spiega" id="invitoAzz" style="margin-top:16px"><h3>L’azzardo</h3><p>Puoi giocarti i caffè che devi: se vinci il debito sparisce, se perdi raddoppia.</p><div class="coppia"><button class="v" data-tab="azzardo">Come funziona</button>${deb.length?`<button data-bacco="d:Voglio giocarmi il debito${deb.length===1?' con '+esc(deb[0].nome):''}">Rischia</button>`:''}</div></article><h2>Caffè da ricevere</h2>${a.map(c=>r(c,false)).join('')||'<p>Nessuno ti deve un caffè.</p>'}`},
+azzardo(){return `<h2>L’azzardo</h2><article class="card spiega" id="az1"><h3>In una frase</h3><p>Se devi dei caffè a qualcuno, puoi <b>giocarteli insieme a un pronostico</b>. Se indovini non li devi più. Se sbagli ne devi il doppio.</p><p class="parti">Oggi devi<b>2</b>caffè a Giulia</p><div class="bivio grande"><div>Indovini<b>0</b>non le devi più niente</div><div>Sbagli<b>4</b>il debito raddoppia</div></div></article>
+<article class="card spiega" id="az2"><h3>Come si fa</h3><ol class="passi"><li>In <b>Gioca</b> scegli un pronostico e tocca la tua risposta.</li><li>Scegli i crediti, come sempre: si puntano comunque.</li><li>Sotto trovi il riquadro <b>Azzardo</b> con i nomi delle persone a cui devi un caffè. Tocca quello che vuoi rischiare.</li><li>Leggi cosa succede se vinci e se perdi, poi conferma <b>due volte</b>.</li></ol><p class="m">Il riquadro compare solo se devi almeno un caffè. Finché le puntate sono aperte puoi tornare indietro scegliendo «No, solo crediti».</p></article>
+<article class="card spiega" id="az3"><h3>Un esempio completo</h3><p>Devi 2 caffè a Giulia. La domanda è «Porta i cornetti alla riunione?». Punti <b>50 crediti su Sì</b> e rischi i <b>2 caffè</b>.</p><ul class="puntino"><li><b>Porta i cornetti:</b> vinci crediti e a Giulia non devi più niente.</li><li><b>Non li porta:</b> perdi i 50 crediti e a Giulia ora devi 4 caffè. I crediti persi, come sempre, possono costarti un altro caffè per chi ha indovinato.</li></ul><p>Giulia non deve fare niente e può anche non aver puntato: la sfida è con il pronostico, non con lei.</p></article>
+<article class="card spiega" id="az4"><h3>Quando non cambia niente</h3><p>Il debito resta com’era se:</p><ul class="puntino"><li>il pronostico viene annullato;</li><li>tutti hanno dato la stessa risposta;</li><li>nessuno ha indovinato.</li></ul><p>In questi casi ti tornano anche i crediti.</p></article>
+<article class="card spiega" id="az5"><h3>Buono a sapersi</h3><ul class="puntino"><li>L’azzardo è <b>sempre facoltativo</b>.</li><li>Rischi tutto il debito che hai con quella persona, fino a <b>${S.io.maxAzzardo} caffè per volta</b>. Così non esplode.</li><li>Lo stesso debito non si può giocare su due pronostici insieme.</li><li>L’altra persona riceve un avviso che i caffè sono in gioco, ma non sa su quale pronostico né cosa hai risposto.</li></ul></article>
+<article class="card spiega" id="az6"><h3>Lo sconto automatico</h3><p>Questo vale anche senza azzardo. Se indovini e <b>tra chi ha sbagliato c’è una persona a cui devi un caffè</b>, gliene devi <b>uno in meno</b>.</p><p>Esempio: devi 3 caffè a Luca. Tu dici Sì, lui dice No, ed esce Sì. Ora gliene devi 2.</p></article>
+<div class="coppia" style="max-width:640px"><button class="v" data-bacco="giroazz">Me lo spiega Bacco</button><button data-tab="gioca">Vai ai pronostici</button></div>`},
+avvisi(){return `<h2>Avvisi</h2>${S.avvisi.map(a=>{const [t,n]=String(a.tipo||'').split('|');return t?`<div class="r ${t==='vinto'?'vinto':'perso'}"><span>${esc(a.testo)}<br><span class="m">${gm(a.giorno)}</span></span><b class="n">${t==='vinto'?'+':'−'}${esc(n)}</b></div>`:`<div class="r ${a.letto?'':'nuovo'}"><span>${a.letto?esc(a.testo):`<b>${esc(a.testo)}</b>`}<br><span class="m">${gm(a.giorno)}</span></span></div>`}).join('')||'<p>Nessun avviso.</p>'}`},
+gestione(){const ap=S.pronostici.filter(p=>p.stato==='aperto'),due=(k,t)=>conferma===k?'Tocca ancora per confermare':t;
+  const sez={esiti:()=>`<h2>Segna gli esiti</h2>${ap.map(p=>`<div class="r"><span><b>${esc(p.domanda)}</b><br><span class="m">${S.oggi>p.entro?'Scaduto il':'Entro il'} ${gm(p.entro)}</span></span><div>${[...(p.opzioni[0].id==='si'?[['si','È successo'],['no','Non è successo']]:p.opzioni.map(o=>[o.id,o.testo])),['annullato','Annulla']].map(([e,t])=>`<button class="v" data-a="esito" data-id="${esc(p.id)}" data-esito="${e}">${esc(due('esito'+p.id+e,t))}</button>`).join('')}</div></div>`).join('')||'<p>Nessun pronostico aperto.</p>'}`,
+  richieste:()=>`<h2>Richieste di crediti</h2>${S.richieste.map(r=>`<form class="r" data-f="richiesta" data-id="${esc(r.id)}"><span><b>${esc(nome(r.giocatore))}</b><br><span class="m">Ti offre ${S.io.caffeRicarica} caffè, dal ${gm(r.giorno)}</span></span><div class="dai"><input type="number" inputmode="numeric" name="crediti" value="${S.io.ricarica}" min="1" max="5000" aria-label="Crediti da dare" required><button>Dai crediti</button><button type="button" class="v" data-a="richiesta" data-no="1" data-id="${esc(r.id)}">${due('richiesta'+r.id,'Rifiuta')}</button></div></form>`).join('')||'<p>Nessuna richiesta. Chi finisce i crediti può chiederteli offrendoti '+S.io.caffeRicarica+' caffè.</p>'}`,
+  manager:()=>`<h2>Persone in gioco</h2>${S.manager.map(m=>`<div class="r"><span><b>${esc(m.nome)}</b><br><span class="m">${m.collega?'Collega':'Manager'}${m.incarico&&m.incarico!=='Collega'?', '+esc(m.incarico):''}</span></span><button class="v" data-a="manager-" data-id="${esc(m.id)}">${due('manager-'+m.id,'Togli')}</button></div>`).join('')}
+  <form class="card f" data-f="manager+"><div class="tipo"><label><input type="radio" name="tipo" value="manager" checked><span>Manager</span></label><label><input type="radio" name="tipo" value="collega"><span>Collega</span></label></div><label>Nome<input name="nome" maxlength="40" required></label><label>Incarico<input name="incarico" maxlength="50"></label><label>Foto<input type="file" id="foto" accept="image/*"></label><label class="ck"><input type="checkbox" name="consenso" required>Ha detto sì alla foto e al gioco</label><button>Aggiungi</button></form>`,
+  colleghi:()=>`<h2>Colleghi invitati</h2>${S.giocatori.filter(g=>g.stato!=='fuori').map(g=>`<div class="r"><span><b>${esc(g.nome)}</b><br><span class="m">${g.stato==='attivo'?'Registrato':'Invitato, codice '+esc(g.codice)}</span></span>${g.admin?'':`<div>${g.stato==='attivo'?`<button class="v" data-a="reinvita" data-id="${esc(g.id)}">${due('reinvita'+g.id,'Nuova password')}</button>`:`<button data-a="invito" data-id="${esc(g.id)}">Copia invito</button>`}<button class="v" data-a="giocatore-" data-id="${esc(g.id)}">${due('giocatore-'+g.id,'Togli')}</button></div>`}</div>`).join('')}
+  <form class="card f" data-f="giocatore+"><label>Nome del collega<input name="nome" maxlength="40" required></label><p class="m">Poi premi Copia invito e incollalo su WhatsApp. Se qualcuno dimentica la password, Nuova password crea un altro invito.</p><button>Invita</button></form>`};
+  return `<div class="sub">${[['esiti','Esiti'],['richieste','Richieste'+(S.richieste.length?' ('+S.richieste.length+')':'')],['manager','Persone'],['colleghi','Inviti']].map(([k,t])=>`<button class="v" data-sub="${k}" ${sub===k?'aria-current="true"':''}>${t}</button>`).join('')}</div>${sez[sub]()}`}};
+
+function disegna(){
+  toccato=false;apri();document.body.dataset.vista=passo>=0?'guida1':tab;
+  const nr=S.richieste.length,nl=S.avvisi.filter(a=>!a.letto).length,nc=S.caffe.filter(c=>c.da===S.io.id&&c.stato==='da offrire').length;
+  if(!S.io.patti)return condizioni();
+  if(passo>=0)return presenta();
+  if(tab==='gestione'&&!S.io.admin)tab='gioca';
+  $('#saldo').innerHTML=`<span class="cre"><b>${S.io.crediti}</b>crediti</span><button data-tab="guida" aria-label="Istruzioni">?</button>`;
+  $('#nav').hidden=false;
+  $('#nav').innerHTML=[['gioca','Gioca'],['classifica','Classifica'],['caffe','Caffè',nc],['avvisi','Avvisi',nl],...(S.io.admin?[['gestione','Gestione',nr]]:[])].map(([k,t,n])=>`<button data-tab="${k}" ${tab===k||(tab==='nuovo'&&k==='gioca')||(tab==='azzardo'&&k==='caffe')?'aria-current="page"':''}>${icona(k)}${t}${n?`<em>${n}</em>`:''}</button>`).join('');
+  const z=$('.mazzo')?.scrollLeft;$('#app').innerHTML=viste[tab]();if(z&&$('.mazzo'))$('.mazzo').scrollLeft=z;document.querySelectorAll('[data-f=punta]').forEach(stima);limiti();festa();
+}
+function esci(){bacco.zitto();gettone='';S=null;passo=-1;tab='gioca';modo='accedi';try{delete localStorage.fantaGettone}catch(e){}indirizzo();accesso()}
+function accesso(){apri();document.body.dataset.vista='accesso';const r=modo==='registra',D=window.demoDati;$('#nav').hidden=true;$('#saldo').innerHTML='';
+  $('#app').innerHTML=`<div class="sola"><div class="eroe" aria-hidden="true"></div><h2>${r?'Sei stato invitato':'Bentornato'}</h2>${r?`<article class="card spiega" style="margin-bottom:16px"><h3>Cos’è FantaManager</h3><p>È il “fantacalcio” dei colleghi: invece dei calciatori si fanno pronostici tra colleghi e manager dell’azienda, per ridere e in amicizia.</p><p class="m" style="line-height:1.8">• Si gioca con <b>crediti finti</b> (500 in regalo all’inizio): non valgono soldi.<br>• Qualcuno lancia una domanda, tu rispondi e <b>punti dei crediti</b>: se indovini salgono, se sbagli scendono.<br>• Il voto è <b>anonimo e definitivo</b>: nessuno sa cosa voti e una volta votato non si cambia.<br>• La vera posta sono i <b>caffè</b>: chi perde ne offre uno a chi ha indovinato.<br>• <b>Bacco</b>, l’assistente, spiega le regole, tiene il conto dei caffè e fa i suoi pronostici.</p><p class="m">Registrandoti leggi le istruzioni complete e, se vuoi, puoi metterti in gioco anche tu.</p></article>`:''}<form class="card f" data-f="${modo}">${r?`<label>Codice invito<input name="codice" autocomplete="off" autocapitalize="characters" value="${esc(invito)}" required></label>`:''}<label>Email<input name="email" type="email" autocomplete="username" value="${esc(D?.email)}" required></label><label>${r?'Scegli una password':'Password'}<input name="password" type="password" minlength="8" autocomplete="${r?'new':'current'}-password" value="${esc(D?.password)}" required></label>${r?'<p class="m">Almeno 8 caratteri. Non usare quella del lavoro. All’email arrivano gli avvisi del gioco.</p>':''}<label class="ck"><input type="checkbox" id="mostra">Mostra password</label><button>${r?'Registrati':'Entra'}</button></form><button class="link" data-modo="${r?'accedi':'registra'}">${r?'Ho già un account':'Ho un codice invito'}</button>${r?'':'<p class="m">Password dimenticata? Chiedi un nuovo invito a chi organizza.</p>'}</div>`}
+// Dal telefono parte solo un'impronta della password, mai la password
+async function impronta(email,pw){const e=new TextEncoder(),k=await crypto.subtle.importKey('raw',e.encode(pw),'PBKDF2',false,['deriveBits']);
+  const b=await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:e.encode('fanta-manager:'+email.trim().toLowerCase()),iterations:210000},k,256);
+  return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+// All'avvio Bacco propone di mettere l'app sul telefono, finché non è fatta
+let offerto=false;
+function offri(dopo){if(offerto||!S||!S.io.patti||$('#festa')||S.io.installata||passo>=0||!bacco.telefono||bacco.daIcona)return false;offerto=true;bacco.offri(dopo);return true}
+window.partita=()=>passo<0&&S?.io.patti&&!$('#festa')?S:null;
+window.agisci=(az,d)=>fai(az,d);window.copiaInvito=id=>document.querySelector(`[data-a=invito][data-id="${id}"]`)?.click();
+window.segnaInstallata=()=>{if(S)S.io.installata=true;chiama('installata').catch(()=>{})};
+async function avvia(){if(!gettone)gettone=await daIndirizzo();if(!gettone)return accesso();if(await fai()){indirizzo();if($('#festa'))feste=1;setTimeout(()=>offri()||bacco.novita(),1700)}else if(gettone)apri(),$('#app').innerHTML='<h2>Non riesco a collegarmi</h2><p>Controlla la connessione e ricarica la pagina.</p>'}
+window.entraCome=(g,i)=>{gettone=g;invito=i||'';S=null;tab='gioca';passo=-1;conferma='';modo=i?'registra':'accedi';avvia()};
+
+document.addEventListener('click',async e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.modo){modo=b.dataset.modo;accesso();return}
+  if(b.dataset.p){passo+=+b.dataset.p;if(passo<guida().length)disegna();else{passo=-1;S.io.guida=true;disegna();chiama('guida').catch(()=>{});offri(()=>bacco.saluta(S.io.nome))||bacco.saluta(S.io.nome)}scrollTo(0,0);return}
+  navigator.vibrate?.(8);
+  if(b.dataset.tab){$('#app').classList.remove('entra');void $('#app').offsetWidth;$('#app').classList.add('entra');conferma='';foto='';tab=b.dataset.tab;disegna();scrollTo(0,0);if(tab==='avvisi'&&S.avvisi.some(a=>!a.letto)){const v=S;if(await fai('letti')&&tab==='avvisi'){S={...S,avvisi:S.avvisi.map(a=>({...a,letto:v.avvisi.find(x=>x.id===a.id)?.letto}))};$('#app').innerHTML=viste.avvisi();S.avvisi.forEach(a=>a.letto='si')}}return}
+  if(b.dataset.a==='copri'){S.nomi=null;disegna();return}
+  if(b.dataset.sub){conferma='';foto='';sub=b.dataset.sub;disegna();return}
+  const a=b.dataset.a;if(!a)return;
+  if(a==='esci'){b.disabled=true;await fai('esci');esci();return}
+  if(a==='invito'){const g=S.giocatori.find(g=>g.id===b.dataset.id),l=meta('link');const t=`Ciao ${g.nome}! Sei nel FantaManager. `+(l?`Registrati da qui: ${l}?invito=${g.codice}`:`Il tuo codice invito: ${g.codice}`);
+    try{await navigator.clipboard.writeText(t);dico('Invito copiato: incollalo su WhatsApp.')}catch(x){dico(t)}return}
+  const d={...b.dataset};
+  if(d.esito||a==='rivela')d.pronostico=d.id;
+  if(a==='rivela'){b.disabled=true;await fai(a,d);b.disabled=false;return}
+  if(a!=='caffe'&&a!=='chiedi'){const k=a==='esito'?'esito'+d.id+d.esito:a+(d.id||'');if(conferma!==k){conferma=k;document.querySelectorAll('[data-old]').forEach(x=>{x.textContent=x.dataset.old;delete x.dataset.old});b.dataset.old=b.textContent;b.textContent='Tocca ancora per confermare';return}conferma=''}
+  b.disabled=true;await fai(a,d,'Fatto.');b.disabled=false;
+});
+document.addEventListener('submit',async e=>{
+  e.preventDefault();const f=e.target,k=f.dataset.f,d=Object.fromEntries(new FormData(f)),b=f.querySelector('.dopo>button')||f.querySelector('button');
+  if(k==='registra'||k==='accedi'){b.disabled=true;$('#msg').hidden=true;b.textContent='Un attimo…';try{d.chiave=await impronta(d.email,d.password);delete d.password;tab='gioca';if(await fai(k,d)){scrollTo(0,0);setTimeout(()=>offri(),900)}else if(k==='registra'&&meta('codice')&&/già usato/.test($('#msg').textContent)){modo='accedi';accesso()}}catch(x){dico('Qualcosa non ha funzionato. Riprova.')}b.disabled=false;b.textContent=k==='registra'?'Registrati':'Entra';return}
+  if(k==='punta'){d.pronostico=f.dataset.id;const p=S.pronostici.find(p=>p.id===d.pronostico),r=d.azzardo&&debiti(p).find(x=>x.id===d.azzardo),seg=!!d.segui&&p.proiezione;if(seg)d.lato=p.proiezione.lato;const t=f.querySelector('.dopo>button'),avv=r&&seg?`Sicuro? Se perdi ne devi ${r.tot+r.n} e, se Bacco sbaglia, −50`:r?`Sicuro? Se perdi ne devi ${r.tot+r.n}`:seg?'Sicuro? Se Bacco sbaglia perdi 50 punti':'';if(avv&&!f.dataset.sicuro){f.dataset.sicuro='1';t.textContent=avv+'. Tocca ancora';return}}
+  if(k==='richiesta')d.id=f.dataset.id;
+  if(k==='manager+'||k==='mettimi')d.foto=foto;
+  if(k==='accetta'){b.disabled=true;if(await fai(k,d))scrollTo(0,0);b.disabled=false;return}
+  delete d.undefined;b.disabled=true;
+  if(await fai(k,d,k==='punta'?(d.segui?'Hai seguito Bacco. Incrociamo le dita.':d.azzardo?'Azzardo in gioco. Buona fortuna.':'Voto registrato: è definitivo.'):k==='pronostico+'?'Pubblicato: ora possono puntare tutti.':'Fatto.')){if(k==='manager+'||k==='mettimi')foto='';if(k==='pronostico+'){tab='gioca';disegna();scrollTo(0,0)}}
+  b.disabled=false;
+});
+// La foto viene ritagliata e rimpicciolita sul telefono prima dell'invio
+document.addEventListener('change',e=>{
+  const fp=e.target.closest('[data-f=punta]');if(fp){toccato=true;const P=S.pronostici.find(p=>p.id===fp.dataset.id);
+    if(e.target.name==='segui'&&e.target.checked&&P.proiezione){const rb=fp.querySelector(`[name=lato][value="${P.proiezione.lato}"]`);if(rb)rb.checked=true}
+    if(e.target.name==='lato'){const sg=fp.querySelector('[name=segui]');if(sg&&sg.checked&&e.target.value!==P.proiezione?.lato)sg.checked=false}
+    stima(fp);if(e.target.name==='lato')fp.querySelector('.dopo').scrollIntoView({block:'nearest',inline:'nearest',behavior:'smooth'});return}
+  if(e.target.name==='manager'){limiti();return}
+  if(e.target.name==='minimo'){e.target.form.dataset.scritto='1';return}
+  if(e.target.id==='mostra'){e.target.form.password.type=e.target.checked?'text':'password';return}
+  if(e.target.id!=='foto')return;foto='';const file=e.target.files[0];if(!file)return;
+  const u=URL.createObjectURL(file),i=new Image();
+  i.onload=()=>{const c=document.createElement('canvas');c.width=440;c.height=440;const s=Math.max(440/i.width,440/i.height),w=i.width*s,h=i.height*s;
+    const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,440,440);x.drawImage(i,(440-w)/2,(440-h)/4,w,h);
+    for(let q=.85;q>.04;q-=.08){foto=c.toDataURL('image/jpeg',q);if(foto.length<46000)break}URL.revokeObjectURL(u);dico('Foto pronta.')};
+  i.onerror=()=>{URL.revokeObjectURL(u);e.target.value='';dico('Non riesco a leggere questa foto. Prova con un JPG.')};i.src=u;
+});
+document.addEventListener('scroll',e=>{const m=e.target;if(!m.classList?.contains('mazzo'))return;const n=m.children.length,c=$('#conta');if(c)c.textContent=`${Math.round(m.scrollLeft/(m.scrollWidth-m.clientWidth||1)*(n-1))+1} di ${n}`},true);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S&&!toccato&&$('#dice').hidden&&passo<0&&tab!=='gestione'&&!window.demoApi)fai()});
+if(!window.demoApi)avvia();
+}</script></body></html>
